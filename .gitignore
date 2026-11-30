@@ -16,3 +16,6 @@ instance/exports/
 
 # Reference sample configurations (multi-MB; searched via the Vector DB only)
 files/
+
+# ignore md files
+*.md
