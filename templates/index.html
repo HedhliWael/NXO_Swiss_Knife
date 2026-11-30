@@ -266,8 +266,8 @@
                             <td class="table-cell table-cell-muted" x-text="formatDate(user.created_at)"></td>
                             <td class="table-cell" style="text-align: right; white-space: nowrap;">
                                 <button type="button" class="btn btn-secondary btn-xs" @click="resetPassword(user)" :disabled="busy !== ''">Reset password</button>
-                                <button type="button" x-show="user.username !== me" class="btn btn-ghost btn-xs" @click="toggleActive(user)" :disabled="busy !== ''" x-text="user.is_active ? 'Disable' : 'Enable'"></button>
-                                <button type="button" x-show="user.username !== me" class="btn btn-danger btn-xs" @click="removeUser(user)" :disabled="busy !== ''">Delete</button>
+                                <button type="button" x-show="user.username !== me && user.username !== 'admin'" class="btn btn-ghost btn-xs" @click="toggleActive(user)" :disabled="busy !== ''" x-text="user.is_active ? 'Disable' : 'Enable'"></button>
+                                <button type="button" x-show="user.username !== me && user.username !== 'admin'" class="btn btn-danger btn-xs" @click="removeUser(user)" :disabled="busy !== ''">Delete</button>
                             </td>
                         </tr>
                     </template>
