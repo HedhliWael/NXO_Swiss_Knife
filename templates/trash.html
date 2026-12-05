@@ -11,7 +11,7 @@
                 <a
                     href="{% if project_id %}{{ url_for('views.project_detail', project_id=project.id) }}{% else %}{{ url_for('views.converter') }}{% endif %}"
                     class="link"
-                    style="font-size: 0.8125rem;"
+                    style="font-size: 0.875rem;"
                 >
                     ← {% if project_id %}{{ project.name }}{% else %}Converter{% endif %}
                 </a>
@@ -84,12 +84,12 @@
                                     <template x-for="item in projects" :key="`p-${item.trash_id}`">
                                         <tr class="table-row">
                                             <td class="table-cell" style="font-weight: 500;" x-text="item.name"></td>
-                                            <td class="table-cell" style="font-size: 0.8125rem;" x-text="item.firewall_count"></td>
-                                            <td class="table-cell" style="font-size: 0.8125rem;" x-text="item.object_count"></td>
-                                            <td class="table-cell" style="font-size: 0.8125rem; color: var(--color-ink-muted);">
+                                            <td class="table-cell" style="font-size: 0.875rem;" x-text="item.firewall_count"></td>
+                                            <td class="table-cell" style="font-size: 0.875rem;" x-text="item.object_count"></td>
+                                            <td class="table-cell" style="font-size: 0.875rem; color: var(--color-ink-muted);">
                                                 <span x-text="item.deleted_at ? new Date(item.deleted_at).toLocaleString() : '—'"></span>
                                             </td>
-                                            <td class="table-cell" style="font-size: 0.8125rem; color: var(--color-ink-muted);" x-text="item.reason || '—'"></td>
+                                            <td class="table-cell" style="font-size: 0.875rem; color: var(--color-ink-muted);" x-text="item.reason || '—'"></td>
                                             <td class="table-cell" style="text-align: right;">
                                                 <button
                                                     @click="restore('project', item.trash_id, `project &quot;${item.name}&quot;`)"
@@ -144,13 +144,13 @@
                                     <template x-for="item in firewalls" :key="`f-${item.trash_id}`">
                                         <tr class="table-row">
                                             <td class="table-cell" style="font-weight: 500;" x-text="item.name"></td>
-                                            <td class="table-cell" style="font-size: 0.8125rem;" x-text="item.vendor + (item.model ? ' · ' + item.model : '')"></td>
-                                            <td class="table-cell" style="font-size: 0.8125rem; color: var(--color-ink-muted);" x-text="item.project_name || 'Unassigned'"></td>
-                                            <td class="table-cell" style="font-size: 0.8125rem;" x-text="item.object_count"></td>
-                                            <td class="table-cell" style="font-size: 0.8125rem; color: var(--color-ink-muted);">
+                                            <td class="table-cell" style="font-size: 0.875rem;" x-text="item.vendor + (item.model ? ' · ' + item.model : '')"></td>
+                                            <td class="table-cell" style="font-size: 0.875rem; color: var(--color-ink-muted);" x-text="item.project_name || 'Unassigned'"></td>
+                                            <td class="table-cell" style="font-size: 0.875rem;" x-text="item.object_count"></td>
+                                            <td class="table-cell" style="font-size: 0.875rem; color: var(--color-ink-muted);">
                                                 <span x-text="item.deleted_at ? new Date(item.deleted_at).toLocaleString() : '—'"></span>
                                             </td>
-                                            <td class="table-cell" style="font-size: 0.8125rem; color: var(--color-ink-muted);" x-text="item.reason || '—'"></td>
+                                            <td class="table-cell" style="font-size: 0.875rem; color: var(--color-ink-muted);" x-text="item.reason || '—'"></td>
                                             <td class="table-cell" style="text-align: right;">
                                                 <button
                                                     @click="restore('firewall', item.trash_id, `firewall &quot;${item.name}&quot;`)"
@@ -213,7 +213,7 @@
                                 x-model="search"
                                 placeholder="Search name, type, firewall or reason..."
                                 class="input"
-                                style="max-width: 24rem; font-size: 0.8125rem;"
+                                style="max-width: 24rem; font-size: 0.875rem;"
                             >
                         </div>
 
@@ -262,13 +262,13 @@
                                                 >
                                             </td>
                                             <td class="table-cell" style="font-weight: 500;" x-text="item.name"></td>
-                                            <td class="table-cell" style="font-size: 0.8125rem;" x-text="item.object_type"></td>
-                                            <td class="table-cell" style="font-size: 0.8125rem;" x-text="item.firewall_name || 'N/A'"></td>
-                                            <td class="table-cell" style="font-size: 0.8125rem; color: var(--color-ink-muted);" x-text="item.project_name || '—'"></td>
-                                            <td class="table-cell" style="font-size: 0.8125rem; color: var(--color-ink-muted);">
+                                            <td class="table-cell" style="font-size: 0.875rem;" x-text="item.object_type"></td>
+                                            <td class="table-cell" style="font-size: 0.875rem;" x-text="item.firewall_name || 'N/A'"></td>
+                                            <td class="table-cell" style="font-size: 0.875rem; color: var(--color-ink-muted);" x-text="item.project_name || '—'"></td>
+                                            <td class="table-cell" style="font-size: 0.875rem; color: var(--color-ink-muted);">
                                                 <span x-text="item.deleted_at ? new Date(item.deleted_at).toLocaleString() : '—'"></span>
                                             </td>
-                                            <td class="table-cell" style="font-size: 0.8125rem; color: var(--color-ink-muted);" x-text="item.reason || '—'"></td>
+                                            <td class="table-cell" style="font-size: 0.875rem; color: var(--color-ink-muted);" x-text="item.reason || '—'"></td>
                                             <td class="table-cell" style="text-align: right;">
                                                 <button
                                                     @click="restore('object', item.trash_id, `object &quot;${item.name}&quot;`)"

@@ -37,7 +37,7 @@
             min-height: 100vh;
             display: flex; flex-direction: column;
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
-            font-size: 15px; line-height: 1.65;
+            font-size: 16px; line-height: 1.65; /* same modular scale as base.html */
             /* Deep brand-blue canvas: navy→blue wash with two soft glows,
                plus two slow-drifting blurred orbs (::before / ::after). */
             background:
@@ -106,9 +106,9 @@
         .flash-error::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dc2626' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m15 9-6 6M9 9l6 6'/%3E%3C/svg%3E"); }
 
         .field { margin-bottom: 1.125rem; }
-        .input-label { display: block; font-size: 0.8125rem; font-weight: 500; color: var(--color-ink); margin-bottom: 0.375rem; }
+        .input-label { display: block; font-size: 0.875rem; font-weight: 500; color: var(--color-ink); margin-bottom: 0.375rem; }
         .input {
-            width: 100%; padding: 0.55rem 0.75rem; font-size: 0.9375rem;
+            width: 100%; padding: 0.55rem 0.75rem; font-size: 1rem;
             border: 1px solid var(--color-border); border-radius: var(--radius-md);
             background: var(--color-surface); color: var(--color-ink);
             font-family: inherit;
@@ -118,7 +118,7 @@
 
         .btn {
             display: inline-flex; align-items: center; justify-content: center;
-            gap: 0.5rem; padding: 0.55rem 1.15rem; font-size: 0.9375rem; font-weight: 500;
+            gap: 0.5rem; padding: 0.55rem 1.15rem; font-size: 1rem; font-weight: 500;
             border: 1px solid transparent; border-radius: var(--radius-md);
             cursor: pointer; transition: all var(--motion-duration) var(--motion-ease);
             font-family: inherit;

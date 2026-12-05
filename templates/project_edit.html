@@ -6,8 +6,8 @@
 <div class="space-y-6">
     <!-- Page Header -->
     <div class="entrance">
-        <a href="{{ url_for('views.project_detail', project_id=project.id) }}" class="link" style="font-size: 0.8125rem;">← Back to {{ project.name }}</a>
-        <h1 style="font-size: 2.25rem; font-weight: 700; color: var(--color-ink); margin-top: 0.5rem; letter-spacing: -0.01em;">Edit Project</h1>
+        <a href="{{ url_for('views.project_detail', project_id=project.id) }}" class="link" style="font-size: 0.875rem;">← Back to {{ project.name }}</a>
+        <h1 style="font-size: 2rem; font-weight: 700; color: var(--color-ink); margin-top: 0.5rem; letter-spacing: -0.01em;">Edit Project</h1>
     </div>
 
     {% with messages = get_flashed_messages(with_categories=true) %}

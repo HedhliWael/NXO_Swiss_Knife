@@ -3092,8 +3092,8 @@ function auditReports(initialTotal) {
         '<tr class="table-row">' +
         '<td class="table-cell" style="white-space: nowrap; font-family: \'JetBrains Mono\', monospace; font-size: 0.75rem;">' + when + "</td>" +
         '<td class="table-cell" style="font-weight: 500;">' + esc(record.title) + "</td>" +
-        '<td class="table-cell" style="font-size: 0.8125rem; color: var(--color-ink-muted);">' + scope + "</td>" +
-        '<td class="table-cell" style="font-size: 0.8125rem; color: var(--color-ink-muted);">' + esc((record.sections || []).join(", ")) + "</td>" +
+        '<td class="table-cell" style="font-size: 0.875rem; color: var(--color-ink-muted);">' + scope + "</td>" +
+        '<td class="table-cell" style="font-size: 0.875rem; color: var(--color-ink-muted);">' + esc((record.sections || []).join(", ")) + "</td>" +
         '<td class="table-cell"><span class="badge badge-primary">' + esc(record.item_count) + "</span></td>" +
         '<td class="table-cell" style="text-align: right; white-space: nowrap;">' + actions + "</td>" +
         "</tr>"

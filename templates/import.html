@@ -9,11 +9,11 @@
         <a
             href="{% if project %}{{ url_for('views.project_detail', project_id=project.id) }}{% else %}{{ url_for('views.converter') }}{% endif %}"
             class="link"
-            style="font-size: 0.8125rem;"
+            style="font-size: 0.875rem;"
         >
             ← {% if project %}{{ project.name }}{% else %}Converter{% endif %}
         </a>
-        <h1 style="font-size: 2.25rem; font-weight: 700; color: var(--color-ink); margin-top: 0.5rem; letter-spacing: -0.01em;">Import Configuration</h1>
+        <h1 style="font-size: 2rem; font-weight: 700; color: var(--color-ink); margin-top: 0.5rem; letter-spacing: -0.01em;">Import Configuration</h1>
     </div>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
@@ -64,7 +64,7 @@
                         </template>
                     </select>
 
-                    <p x-show="error" style="font-size: 0.8125rem; color: #dc2626; margin: 0;" x-text="error"></p>
+                    <p x-show="error" style="font-size: 0.875rem; color: #dc2626; margin: 0;" x-text="error"></p>
 
                     <div style="display: flex; justify-content: space-between;">
                         <button type="button" @click="goOrigin()" class="btn btn-secondary">Back</button>
@@ -118,7 +118,7 @@
                     <div>
                         <label class="input-label">Object types</label>
                         <p style="font-size: 0.75rem; color: var(--color-ink-muted); margin: 0 0 0.5rem;">Import only the selected types — everything else in the file is ignored.</p>
-                        <div style="display: flex; gap: 1rem; font-size: 0.8125rem; margin-bottom: 0.75rem;">
+                        <div style="display: flex; gap: 1rem; font-size: 0.875rem; margin-bottom: 0.75rem;">
                             <button type="button" @click="selectAllTypes()" class="link" style="padding: 0;">Select all</button>
                             <button type="button" @click="clearAllTypes()" class="link" style="padding: 0; color: var(--color-ink-muted);">Clear</button>
                         </div>
@@ -137,7 +137,7 @@
 
                     <!-- Import history (GET /api/import/records) — a new import replaces the previous one -->
                     <div x-show="firewall()" style="border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-sunken); padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem;">
-                        <p style="margin: 0; font-size: 0.8125rem; font-weight: 600; color: var(--color-ink);">Import history — <span x-text="firewall() ? firewall().name : ''"></span></p>
+                        <p style="margin: 0; font-size: 0.875rem; font-weight: 600; color: var(--color-ink);">Import history — <span x-text="firewall() ? firewall().name : ''"></span></p>
                         <p style="margin: 0; font-size: 0.75rem; color: var(--color-ink-muted);">Importing replaces the previous import of this firewall: its objects are removed before the new configuration is applied.</p>
                         <div x-show="historyLoading" style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: var(--color-ink-muted);">
                             <div class="spinner" style="width: 12px; height: 12px;"></div>
@@ -157,13 +157,13 @@
                                 <tbody>
                                     <template x-for="rec in importHistory" :key="rec.id">
                                         <tr class="table-row">
-                                            <td class="table-cell" style="font-size: 0.8125rem; color: var(--color-ink-muted); white-space: nowrap;">
+                                            <td class="table-cell" style="font-size: 0.875rem; color: var(--color-ink-muted); white-space: nowrap;">
                                                 <span x-text="rec.created_at ? new Date(rec.created_at).toLocaleString() : '—'"></span>
                                             </td>
-                                            <td class="table-cell" style="font-size: 0.8125rem;">
+                                            <td class="table-cell" style="font-size: 0.875rem;">
                                                 <span style="font-weight: 500;" x-text="rec.source_type === 'file' ? `File — ${rec.source_name || 'unknown'}` : (rec.source_name || 'URL')"></span>
                                             </td>
-                                            <td class="table-cell" style="font-size: 0.8125rem;" x-text="rec.object_count"></td>
+                                            <td class="table-cell" style="font-size: 0.875rem;" x-text="rec.object_count"></td>
                                             <td class="table-cell" style="font-size: 0.75rem; color: var(--color-ink-muted);" x-text="rec.counts ? Object.entries(rec.counts).map(([t, n]) => `${t} ${n}`).join(', ') : '—'"></td>
                                         </tr>
                                     </template>
@@ -172,7 +172,7 @@
                         </div>
                     </div>
 
-                    <p x-show="error" style="font-size: 0.8125rem; color: #dc2626; margin: 0;" x-text="error"></p>
+                    <p x-show="error" style="font-size: 0.875rem; color: #dc2626; margin: 0;" x-text="error"></p>
 
                     <div style="display: flex; justify-content: space-between; margin-top: 1rem;">
                         <button type="button" @click="back()" class="btn btn-secondary">Back</button>

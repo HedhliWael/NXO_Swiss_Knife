@@ -9,11 +9,11 @@
 {% block content %}
 <div class="space-y-6">
     <div class="entrance">
-        <a href="{{ url_for('views.project_detail', project_id=project.id) }}" class="link" style="font-size: 0.8125rem;">← Back to project</a>
+        <a href="{{ url_for('views.project_detail', project_id=project.id) }}" class="link" style="font-size: 0.875rem;">← Back to project</a>
     </div>
 
     <div class="entrance">
-        <h1 style="font-size: 2.25rem; font-weight: 700; color: var(--color-ink); letter-spacing: -0.01em;">Export — {{ project.name }}</h1>
+        <h1 style="font-size: 2rem; font-weight: 700; color: var(--color-ink); letter-spacing: -0.01em;">Export — {{ project.name }}</h1>
     </div>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
@@ -51,7 +51,7 @@
                         <tr class="table-row">
                             <td class="table-cell" style="font-weight: 500;">{{ fw.name }}</td>
                             {% for t in stats.types %}
-                                <td class="table-cell" style="text-align: center; font-size: 0.8125rem;">{{ fw.types[t] if fw.types[t] else '—' }}</td>
+                                <td class="table-cell" style="text-align: center; font-size: 0.875rem;">{{ fw.types[t] if fw.types[t] else '—' }}</td>
                             {% endfor %}
                             <td class="table-cell" style="text-align: center; font-weight: 600; font-size: 0.875rem;">{{ fw.total }}</td>
                         </tr>
@@ -83,7 +83,7 @@
                         <tr class="table-row">
                             <td class="table-cell" style="font-weight: 500;">{{ fw.name }}</td>
                             {% for t in stats.types %}
-                                <td class="table-cell" style="text-align: center; font-size: 0.8125rem; {% if fw.modified[t] %}color: #d97706; font-weight: 600;{% endif %}">
+                                <td class="table-cell" style="text-align: center; font-size: 0.875rem; {% if fw.modified[t] %}color: #d97706; font-weight: 600;{% endif %}">
                                     {{ fw.modified[t] if fw.modified[t] else '—' }}
                                 </td>
                             {% endfor %}
@@ -155,7 +155,7 @@
                 <section x-show="step === 2" style="display: flex; flex-direction: column; gap: 1rem;">
                     <h2 style="font-size: 1.125rem; font-weight: 600; color: var(--color-ink); margin: 0;">Object Types to Export</h2>
 
-                    <div style="display: flex; gap: 1rem; font-size: 0.8125rem;">
+                    <div style="display: flex; gap: 1rem; font-size: 0.875rem;">
                         <button type="button" @click="selectAllTypes()" class="link" style="padding: 0;">Select all</button>
                         <button type="button" @click="selectTaggedOnly()" class="link" style="padding: 0;">Tagged only</button>
                         <button type="button" @click="clearAllTypes()" class="link" style="padding: 0; color: var(--color-ink-muted);">Clear</button>
@@ -292,7 +292,7 @@
                         <div style="border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-sunken); padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem;">
                             <div style="display: flex; align-items: center; justify-content: space-between;">
                                 <span style="font-size: 0.875rem;"><span style="color: var(--color-ink-muted);">Destination:</span> <span style="font-weight: 500;" x-text="fw() ? fw().name : '—'"></span></span>
-                                <button type="button" @click="checkConn()" :disabled="connBusy" class="link" style="font-size: 0.8125rem; padding: 0;">
+                                <button type="button" @click="checkConn()" :disabled="connBusy" class="link" style="font-size: 0.875rem; padding: 0;">
                                     <span x-show="!connBusy">Re-check connection</span>
                                     <span x-show="connBusy">Checking...</span>
                                 </button>

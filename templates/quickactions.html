@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block title %}Quick Actions — NXO Swiss Knife{% endblock %}
+
+{% block content %}
+<!-- ═══ Page hero ═══════════════════════════════════════════════════════ -->
+<div class="page-hero entrance">
+    <div class="page-hero-row">
+        <div>
+            <h1 class="page-hero-title">Quick Actions</h1>
+            <p class="page-hero-sub">Reusable, focused tools for firewall configuration work — generate data-collection templates and convert CSV to CLI.</p>
+        </div>
+    </div>
+</div>
+
+<!-- ═══ Stat strip ═════════════════════════════════════════════════════════ -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 1rem; margin-top: 1.5rem;">
+    <div class="stat-card">
+        <div class="stat-card-head">
+            <p class="stat-label">Quick Actions</p>
+            <span class="stat-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+            </span>
+        </div>
+        <p class="stat-value">2</p>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-head">
+            <p class="stat-label">Excel Templates</p>
+            <span class="stat-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </span>
+        </div>
+        <p class="stat-value">2</p>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card-head">
+            <p class="stat-label">Object Types</p>
+            <span class="stat-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            </span>
+        </div>
+        <p class="stat-value">{{ object_types|length }}</p>
+    </div>
+</div>
+
+<!-- ═══ Section 1 · Generate Excel templates ═════════════════════════ -->
+<section class="section entrance entrance-delay-2">
+    <div class="section-head">
+        <div class="section-head-main">
+            <p class="section-kicker">Data Collection</p>
+            <h2 class="section-title">Generate Template</h2>
+            <p class="section-sub">Beautiful, ready-to-populate Excel files with vendor-specific content — generated on demand, nothing written to disk.</p>
+        </div>
+    </div>
+
+    <div x-data='quickTemplates({{ vendor_choices_json }}, {{ object_types_json }}, {{ zones_json }})' style="display: flex; flex-direction: column; gap: 1rem;">
+        <div>
+            <label class="input-label" for="template-vendor">Vendor</label>
+            <select id="template-vendor" class="input" x-model="vendor" style="max-width: 22rem;">
+                <template x-for="v in vendorChoices" :key="v.id">
+                    <option :value="v.id" x-text="v.label"></option>
+                </template>
+            </select>
+        </div>
+
+        <div x-show="error" class="flash flash-error" x-text="error" style="margin: 0;"></div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
+            <!-- File 1 -->
+            <div class="card" style="padding: 1.5rem; display: flex; flex-direction: column; gap: 0.875rem;">
+                <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem;">
+                    <div>
+                        <h3 style="font-size: 1.125rem; font-weight: 600; color: var(--color-ink); margin: 0;">File 1 · Object Templates</h3>
+                        <p style="font-size: 0.875rem; color: var(--color-ink-muted); margin: 0.375rem 0 0; line-height: 1.55;">One sheet per object type, in sheet order — select the object types to include. Each sheet is ready for manual population with vendor-specific headers.</p>
+                    </div>
+                    <span class="badge badge-success" x-text="`${selectedTypes.length} / ${objectTypes.length} sheets`"></span>
+                </div>
+                <div style="border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 0.75rem; background: var(--color-surface-raised);">
+                    <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem;">
+                        <label class="input-label" style="margin: 0;">Object types</label>
+                        <button type="button" @click="selectAll()" class="link" style="font-size: 0.75rem; padding: 0.125rem;">Select all</button>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.375rem; margin-top: 0.5rem;">
+                        <template x-for="t in orderedTypes()" :key="t">
+                            <div :class="selectedTypes.includes(t) ? 'ring-2 ring-[#2563eb] border-transparent' : ''" style="border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 0.5rem;">
+                                <label style="display: flex; align-items: center; gap: 0.375rem; cursor: pointer;">
+                                    <input type="checkbox" :checked="selectedTypes.includes(t)" @change="toggleType(t)" style="cursor: pointer;">
+                                    <span style="font-size: 0.875rem; font-weight: 500;" x-text="sheetName(t)"></span>
+                                </label>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+                <div style="margin-top: auto; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <button type="button" @click="generate('objects')" :disabled="busy === 'objects'" class="btn btn-primary btn-sm">
+                        <span x-show="!busy">Download File 1 (.xlsx)</span>
+                        <span x-show="busy === 'objects'">Generating…</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- File 2 -->
+            <div class="card" style="padding: 1.5rem; display: flex; flex-direction: column; gap: 0.875rem;">
+                <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem;">
+                    <div>
+                        <h3 style="font-size: 1.125rem; font-weight: 600; color: var(--color-ink); margin: 0;">File 2 · Interfaces &amp; Zones</h3>
+                        <p style="font-size: 0.875rem; color: var(--color-ink-muted); margin: 0.375rem 0 0; line-height: 1.55;">Interfaces sheet and a zone matrix — which zones may reach which zones. The matrix is pre-populated with the zones created in the database (deduplicated); each cell offers allow/deny from a dropdown. Grey diagonal cells mark a zone reaching itself.</p>
+                    </div>
+                    <span class="badge badge-info">2 sheets</span>
+                </div>
+                <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.875rem; color: var(--color-ink-muted); display: flex; flex-direction: column; gap: 0.25rem;">
+                    <li>Interfaces</li>
+                    <li>Zone Matrix — <span style="color: var(--color-ink-faint);">pre-populated with created zones · allow / deny dropdown · grey = same zone (n/a)</span></li>
+                </ul>
+                <div style="margin-top: auto; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <button type="button" @click="generate('interfaces_zones')" :disabled="busy === 'interfaces_zones'" class="btn btn-primary btn-sm">
+                        <span x-show="!busy">Download File 2 (.xlsx)</span>
+                        <span x-show="busy === 'interfaces_zones'">Generating…</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <p x-show="busy" style="font-size: 0.75rem; color: var(--color-ink-muted); margin: 0;">
+            The workbook is generated in memory and downloaded immediately — nothing is written to disk. The matrix cells offer allow/deny from a dropdown, color-coded with conditional formatting (green = allow, red = deny); grey diagonal cells mark the zone reaching itself.
+        </p>
+    </div>
+</section>
+
+<!-- ═══ Section 2 · CSV to CLI ════════════════════════════════════════ -->
+<section class="section entrance entrance-delay-3">
+    <div class="section-head">
+        <div class="section-head-main">
+            <p class="section-kicker">Transform</p>
+            <h2 class="section-title">CSV → CLI</h2>
+            <p class="section-sub">Load a CSV of collected objects — or an .xlsx workbook in the template model (one sheet per object type) — and generate vendor CLI output: the same generation engine the export function uses.</p>
+        </div>
+    </div>
+
+    <div x-data='quickCsvToCli({{ vendor_choices_json }}, {{ sample_csv_json }})' style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem;">
+        <!-- Left: input -->
+        <div style="display: flex; flex-direction: column; gap: 0.875rem;">
+            <div>
+                <label class="input-label" for="csv-vendor">Vendor</label>
+                <select id="csv-vendor" class="input" x-model="vendor">
+                    <template x-for="v in vendorChoices" :key="v.id">
+                        <option :value="v.id" x-text="v.label"></option>
+                    </template>
+                </select>
+            </div>
+            <div>
+                <label class="input-label">CSV / Excel file</label>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button type="button" class="btn btn-secondary btn-sm" @click="$refs.csvFile.click()">Choose CSV / XLSX file</button>
+                    <input type="file" x-ref="csvFile" accept=".csv,text/csv,text/plain,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display: none;" @change="onFile($event)">
+                    <button type="button" class="btn btn-ghost btn-sm" @click="useSample()">Load sample CSV</button>
+                </div>
+                <p x-show="fileName" style="font-size: 0.75rem; color: var(--color-ink-muted); margin: 0.375rem 0 0;" x-text="`Loaded: ${fileName}`"></p>
+                <p x-show="source === 'xlsx' && inspecting" style="font-size: 0.75rem; color: var(--color-ink-muted); margin: 0.375rem 0 0;">Reading workbook…</p>
+                <p x-show="source === 'xlsx' && !inspecting && xlsxSheets.length === 1" style="font-size: 0.75rem; color: var(--color-ink-muted); margin: 0.375rem 0 0;" x-text="`1 sheet — will generate CLI from '${xlsxSheets[0].name}'`"></p>
+                <div x-show="source === 'xlsx' && xlsxSheets.length > 1" style="display: flex; flex-direction: column; gap: 0.375rem; margin-top: 0.5rem;">
+                    <label class="input-label" style="margin: 0;">Sheet to generate CLI from</label>
+                    <select class="input" x-model="xlsxSheet">
+                        <option value="">— select a sheet —</option>
+                        <template x-for="s in xlsxSheets" :key="s.name">
+                            <option :value="s.name" x-text="`${s.name}${s.object_type ? ' — ' + s.object_type : ' — unrecognized'} · ${s.rows} row${s.rows !== 1 ? 's' : ''}`"></option>
+                        </template>
+                    </select>
+                </div>
+                <textarea x-show="source !== 'xlsx'" class="input" x-ref="csvTextarea" x-model="csv" rows="6" spellcheck="false"
+                          @input="onManualCsvInput()"
+                          style="font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; margin-top: 0.5rem; resize: vertical;"
+                          placeholder="object_type,name,address,address_type,description&#10;address,Web Server 1,10.0.0.4,ip,Web front end"></textarea>
+            </div>
+            <button type="button" @click="generate()" :disabled="busy || (source !== 'xlsx' && !csv.trim())"
+                    class="btn btn-primary" style="align-self: flex-start;">
+                <span x-show="!busy">Generate CLI</span>
+                <span x-show="busy">Generating…</span>
+            </button>
+        </div>
+
+        <!-- Right: preview -->
+        <div style="display: flex; flex-direction: column; gap: 0.75rem; min-width: 0;">
+            <div x-show="error" class="flash flash-error" x-text="error" style="margin: 0;"></div>
+            <p x-show="!error && !result" style="font-size: 0.875rem; color: var(--color-ink-faint); font-style: italic; margin: 0;">
+                Generate a CLI file to preview vendor commands — they are generated by the same engine as the project export.
+            </p>
+            <div x-show="result" style="border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-sunken); overflow: hidden;">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; border-bottom: 1px solid var(--color-border); padding: 0.625rem 0.875rem; background: var(--color-surface-raised);">
+                    <span style="font-size: 0.875rem; font-weight: 600;" x-text="result && result.filename ? result.filename : ''"></span>
+                    <span class="badge badge-primary" x-show="result && result.object_count" x-text="`${result && result.object_count} object${result && result.object_count !== 1 ? 's' : ''}`"></span>
+                </div>
+                <p x-show="result && result.sheet" x-text="`Sheet: '${result.sheet}'`" style="font-size: 0.75rem; color: var(--color-ink-muted); margin: 0; padding: 0.375rem 0.875rem; background: var(--color-surface-raised);"></p>
+                <pre class="code-block" style="border-radius: 0; border: 0; max-height: 16rem; overflow: auto; margin: 0; white-space: pre; font-size: 0.75rem;" x-text="result ? result.text : ''"></pre>
+            </div>
+            <template x-if="result && result.warnings && result.warnings.length > 0">
+                <div style="border: 1px solid #f5d489; background: #fffbeb; border-radius: var(--radius-md); padding: 0.75rem; display: flex; flex-direction: column; gap: 0.375rem;">
+                    <p style="font-size: 0.75rem; font-weight: 600; color: #92400e; margin: 0;">Warnings</p>
+                    <template x-for="w in result.warnings" :key="w">
+                        <p style="font-size: 0.75rem; color: #b45309; margin: 0;" x-text="w"></p>
+                    </template>
+                </div>
+            </template>
+            <div x-show="result && result.text" style="display: flex; gap: 0.5rem;">
+                <button type="button" class="btn btn-success btn-sm" @click="download()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Download CLI file
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" @click="result = null">Clear preview</button>
+            </div>
+        </div>
+    </div>
+
+    <p style="font-size: 0.75rem; color: var(--color-ink-faint); margin: 0.875rem 0 0;">
+        Expected CSV shape: a header row starting with <code>object_type,name</code> — then the columns of the matching Excel sheet (e.g. <code>address,address_type,description</code> for addresses, <code>action,sources,destinations,services,source_zones,destination_zones,enabled,description</code> for rules). List fields are comma separated; <code>enabled</code> accepts yes/no.
+        .xlsx workbooks (the same model generated by <strong>Generate Template</strong>) are also accepted — the workbook is read in memory and the chosen sheet is converted to the same format. When the workbook has several sheets, pick which sheet to generate the CLI from.
+        Routes and IPsec tunnels are captured but are not yet supported by the CLI generator.
+    </p>
+</section>
+
+{% endblock %}

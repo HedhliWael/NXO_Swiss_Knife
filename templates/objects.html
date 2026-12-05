@@ -21,12 +21,12 @@
     <!-- Page Header -->
     <div class="entrance">
         {% if project %}
-            <a href="{{ url_for('views.project_detail', project_id=project.id) }}" class="link" style="font-size: 0.8125rem;">← Back to {{ project.name }}</a>
+            <a href="{{ url_for('views.project_detail', project_id=project.id) }}" class="link" style="font-size: 0.875rem;">← Back to {{ project.name }}</a>
         {% else %}
-            <a href="{{ url_for('views.converter') }}" class="link" style="font-size: 0.8125rem;">← Converter</a>
+            <a href="{{ url_for('views.converter') }}" class="link" style="font-size: 0.875rem;">← Converter</a>
         {% endif %}
 
-        <h1 style="font-size: 2.25rem; font-weight: 700; color: var(--color-ink); margin-top: 0.5rem; letter-spacing: -0.01em;">
+        <h1 style="font-size: 2rem; font-weight: 700; color: var(--color-ink); margin-top: 0.5rem; letter-spacing: -0.01em;">
             {% if object_type %}
                 {{ object_type | replace('_', ' ') }}
                 {% if firewall %}— {{ firewall.name }}{% endif %}
@@ -67,7 +67,7 @@
         <span class="badge badge-muted">
             Type: <strong>{{ object_type or 'all' }}</strong>
         </span>
-        <a href="{{ url_for('views.objects_page') }}" class="link" style="font-size: 0.8125rem;">Show all objects →</a>
+        <a href="{{ url_for('views.objects_page') }}" class="link" style="font-size: 0.875rem;">Show all objects →</a>
     </div>
 
     <!-- Toolbar -->
@@ -97,7 +97,7 @@
             <select
                 x-model="searchField"
                 class="input"
-                style="width: auto; font-size: 0.8125rem;"
+                style="width: auto; font-size: 0.875rem;"
             >
                 <option value="any">Any field</option>
                 <option value="name">Name</option>
@@ -113,7 +113,7 @@
                 @keyup.enter="page = 1; load()"
                 placeholder="Search objects..."
                 class="input"
-                style="flex: 1; min-width: 200px; font-size: 0.8125rem;"
+                style="flex: 1; min-width: 200px; font-size: 0.875rem;"
             >
 
             <!-- Status filter: included in the export / modified / deleted -->
@@ -121,7 +121,7 @@
                 x-model="statusFilter"
                 @change="page = 1; load()"
                 class="input"
-                style="width: auto; font-size: 0.8125rem;"
+                style="width: auto; font-size: 0.875rem;"
                 title="Filter by status"
             >
                 <option value="all">All objects</option>
@@ -229,21 +229,21 @@
                             <td class="table-cell" style="padding: 0.75rem 1rem;" @click.stop>
                                 <span x-show="row.export_included && !row.is_deleted"
                                     class="badge badge-primary"
-                                    style="font-size: 0.625rem;">
+                                    style="font-size: 0.75rem;">
                                     in export
                                 </span>
                                 <span x-show="!row.export_included || row.is_deleted" style="color: var(--color-ink-faint);">—</span>
                             </td>
                             {% for col in columns %}
                             <td class="table-cell"
-                                style="padding: 0.75rem 1rem; font-size: 0.8125rem; max-width: 200px; overflow: hidden; text-overflow: ellipsis;"
+                                style="padding: 0.75rem 1rem; font-size: 0.875rem; max-width: 200px; overflow: hidden; text-overflow: ellipsis;"
                                 :title="cellValue(row, '{{ col[1] }}')"
                                 x-text="cellValue(row, '{{ col[1] }}')"></td>
                             {% endfor %}
                             <td class="table-cell" style="padding: 0.75rem 1rem; text-align: right;" @click.stop>
-                                <span x-show="row._new" class="badge badge-info" style="font-size: 0.625rem; margin-right: 0.25rem;">new</span>
-                                <span x-show="row._staged" class="badge badge-warning" style="font-size: 0.625rem; margin-right: 0.25rem;">staged</span>
-                                <span x-show="!!row.is_deleted" class="badge badge-danger" style="font-size: 0.625rem; margin-right: 0.25rem;">deleted</span>
+                                <span x-show="row._new" class="badge badge-info" style="font-size: 0.75rem; margin-right: 0.25rem;">new</span>
+                                <span x-show="row._staged" class="badge badge-warning" style="font-size: 0.75rem; margin-right: 0.25rem;">staged</span>
+                                <span x-show="!!row.is_deleted" class="badge badge-danger" style="font-size: 0.75rem; margin-right: 0.25rem;">deleted</span>
                                 <button
                                     x-show="!row._new && !row.is_deleted"
                                     @click="openEdit(row)"
@@ -295,7 +295,7 @@
                 x-model.number="perPage"
                 @change="changePerPage()"
                 class="input"
-                style="width: auto; font-size: 0.8125rem;"
+                style="width: auto; font-size: 0.875rem;"
             >
                 <option value="10">10</option>
                 <option value="15">15</option>
@@ -388,7 +388,7 @@
                             type="button"
                             @click="resyncFields()"
                             class="link"
-                            style="font-size: 0.8125rem;"
+                            style="font-size: 0.875rem;"
                         >
                             ↻ Re-sync from JSON
                         </button>
@@ -474,15 +474,15 @@
                             <span style="font-weight: 600; font-size: 0.875rem; color: var(--color-ink);" x-text="h.action"></span>
                             <span style="font-size: 0.75rem; color: var(--color-ink-muted);" x-text="h.created_at ? new Date(h.created_at).toLocaleString() : ''"></span>
                         </div>
-                        <p style="font-size: 0.8125rem; color: var(--color-ink-muted); margin: 0;">Field: <span style="font-weight: 500;" x-text="h.field"></span></p>
+                        <p style="font-size: 0.875rem; color: var(--color-ink-muted); margin: 0;">Field: <span style="font-weight: 500;" x-text="h.field"></span></p>
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
                             <div>
-                                <p style="font-size: 0.625rem; font-weight: 600; color: var(--color-ink-faint); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem;">Old</p>
+                                <p style="font-size: 0.75rem; font-weight: 600; color: var(--color-ink-faint); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem;">Old</p>
                                 <pre class="code-block" style="font-size: 0.75rem; max-height: 12rem; overflow: auto; background: white;"
                                      x-text="JSON.stringify(h.old_value || null, null, 2).slice(0, 400)"></pre>
                             </div>
                             <div>
-                                <p style="font-size: 0.625rem; font-weight: 600; color: var(--color-ink-faint); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem;">New</p>
+                                <p style="font-size: 0.75rem; font-weight: 600; color: var(--color-ink-faint); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem;">New</p>
                                 <pre class="code-block" style="font-size: 0.75rem; max-height: 12rem; overflow: auto; background: white;"
                                      x-text="JSON.stringify(h.new_value || null, null, 2).slice(0, 400)"></pre>
                             </div>

@@ -145,7 +145,7 @@
         {% if stats.firewalls %}
         <!-- Global type totals -->
         <div style="background: var(--color-surface-raised); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 1.25rem;">
-            <p style="font-size: 0.6875rem; font-weight: 600; color: var(--color-ink-faint); text-transform: uppercase; letter-spacing: 0.07em; margin: 0 0 0.875rem;">
+            <p style="font-size: 0.75rem; font-weight: 600; color: var(--color-ink-faint); text-transform: uppercase; letter-spacing: 0.07em; margin: 0 0 0.875rem;">
                 All firewalls
             </p>
             <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
@@ -168,8 +168,8 @@
                 <div style="padding: 1.25rem 1.5rem;">
                     <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;">
                         <div style="min-width: 0;">
-                            <h3 style="font-size: 1.0625rem; font-weight: 600; color: var(--color-ink); margin: 0; letter-spacing: -0.01em;">{{ fw.name }}</h3>
-                            <p style="font-size: 0.8125rem; color: var(--color-ink-muted); margin: 0.125rem 0 0;">
+                            <h3 style="font-size: 1.125rem; font-weight: 600; color: var(--color-ink); margin: 0; letter-spacing: -0.01em;">{{ fw.name }}</h3>
+                            <p style="font-size: 0.875rem; color: var(--color-ink-muted); margin: 0.125rem 0 0;">
                                 {{ fw.vendor }}{% if fw.model %} · {{ fw.model }}{% endif %}
                             </p>
                         </div>
@@ -190,7 +190,7 @@
                             class="type-chip"
                             style="min-width: 70px; padding: 0.4rem 0.6rem;"
                         >
-                            <span class="type-chip-label" style="font-size: 0.6875rem;">{{ t }}</span>
+                            <span class="type-chip-label" style="font-size: 0.75rem;">{{ t }}</span>
                             <span class="type-chip-value" style="font-size: 1.125rem;">{{ fw.types[t] if fw.types[t] else 0 }}</span>
                         </a>
                         {% endfor %}
@@ -236,16 +236,16 @@
                         {% for fw in stats.firewalls %}
                         <tr class="table-row">
                             <td class="table-cell" style="font-weight: 500;">{{ fw.name }}</td>
-                            <td class="table-cell table-cell-muted" style="font-size: 0.8125rem;">
+                            <td class="table-cell table-cell-muted" style="font-size: 0.875rem;">
                                 {{ fw.vendor }}{% if fw.model %} · {{ fw.model }}{% endif %}
                             </td>
-                            <td class="table-cell table-cell-muted" style="font-size: 0.8125rem; font-family: 'JetBrains Mono', monospace;">
+                            <td class="table-cell table-cell-muted" style="font-size: 0.875rem; font-family: 'JetBrains Mono', monospace;">
                                 {{ fw.management_ip or 'N/A' }}
                             </td>
-                            <td class="table-cell table-cell-muted" style="font-size: 0.8125rem;">
+                            <td class="table-cell table-cell-muted" style="font-size: 0.875rem;">
                                 {% if fw.auth_mode == 'token' %}API token{% else %}Login / password{% endif %}
                             </td>
-                            <td class="table-cell table-cell-muted" style="font-size: 0.8125rem;">
+                            <td class="table-cell table-cell-muted" style="font-size: 0.875rem;">
                                 {% if fw.last_sync_at %}{{ fw.last_sync_at[:16].replace('T', ' ') }} UTC{% else %}—{% endif %}
                             </td>
                             <td class="table-cell" style="font-size: 0.875rem;">
@@ -255,20 +255,20 @@
                                     {{ fw.total }}
                                 </a>
                                 {% if fw.modified_total %}
-                                    <span style="color: #d97706; font-size: 0.8125rem;" title="Objects modified after import">
+                                    <span style="color: #d97706; font-size: 0.875rem;" title="Objects modified after import">
                                         ({{ fw.modified_total }} modified)
                                     </span>
                                 {% endif %}
                                 {% if fw.deleted_total %}
-                                    <span style="color: #dc2626; font-size: 0.8125rem;" title="Objects in the trash (restorable)">
+                                    <span style="color: #dc2626; font-size: 0.875rem;" title="Objects in the trash (restorable)">
                                         ({{ fw.deleted_total }} deleted)
                                     </span>
                                 {% endif %}
                             </td>
                             <td class="table-cell" style="text-align: right;">
                                 <div style="display: flex; align-items: center; justify-content: flex-end; gap: 0.75rem;">
-                                    <a href="{{ url_for('views.import_page', firewall_id=fw.id, project_id=project.id) }}" class="link" style="font-size: 0.8125rem;">Import</a>
-                                    <a href="{{ url_for('views.objects_page', project_id=project.id, firewall_id=fw.id) }}" class="link" style="font-size: 0.8125rem;">Objects</a>
+                                    <a href="{{ url_for('views.import_page', firewall_id=fw.id, project_id=project.id) }}" class="link" style="font-size: 0.875rem;">Import</a>
+                                    <a href="{{ url_for('views.objects_page', project_id=project.id, firewall_id=fw.id) }}" class="link" style="font-size: 0.875rem;">Objects</a>
                                     <button
                                         type="button"
                                         class="btn btn-ghost btn-xs"
@@ -313,13 +313,13 @@
                 </table>
             </div>
             {% else %}
-            <p style="padding: 1.25rem 1.5rem; font-size: 0.9375rem; color: var(--color-ink-muted); margin: 0;">No firewalls attached to this project yet.</p>
+            <p style="padding: 1.25rem 1.5rem; font-size: 1rem; color: var(--color-ink-muted); margin: 0;">No firewalls attached to this project yet.</p>
             {% endif %}
 
             <!-- Attach existing -->
             <div style="border-top: 1px solid var(--color-border); background: var(--color-surface-sunken); padding: 1.5rem; border-radius: 0 0 var(--radius-lg) var(--radius-lg);">
-                <h3 style="font-size: 0.9375rem; font-weight: 600; color: var(--color-ink); margin: 0; letter-spacing: -0.01em;">Attach existing firewall</h3>
-                <p style="font-size: 0.8125rem; color: var(--color-ink-muted); margin: 0.375rem 0 0;">
+                <h3 style="font-size: 1rem; font-weight: 600; color: var(--color-ink); margin: 0; letter-spacing: -0.01em;">Attach existing firewall</h3>
+                <p style="font-size: 0.875rem; color: var(--color-ink-muted); margin: 0.375rem 0 0;">
                     Attach a firewall from another project or an unassigned one. Attaching moves it to this project.
                 </p>
                 {% if attachable_firewalls %}
@@ -343,7 +343,7 @@
                     <button type="submit" class="btn btn-primary">Attach</button>
                 </form>
                 {% else %}
-                <p style="margin-top: 0.75rem; font-size: 0.9375rem; color: var(--color-ink-muted);">No other firewalls available to attach.</p>
+                <p style="margin-top: 0.75rem; font-size: 1rem; color: var(--color-ink-muted);">No other firewalls available to attach.</p>
                 {% endif %}
             </div>
         </div>
@@ -391,7 +391,7 @@
                     <tbody>
                         {% for exp in exports %}
                         <tr class="table-row">
-                            <td class="table-cell" style="font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; white-space: nowrap;">
+                            <td class="table-cell" style="font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; white-space: nowrap;">
                                 {{ exp.filename }}
                             </td>
                             <td class="table-cell">
@@ -401,17 +401,17 @@
                                 <span class="badge badge-primary">File</span>
                                 {% endif %}
                             </td>
-                            <td class="table-cell table-cell-muted" style="font-size: 0.8125rem;">{{ exp.destination }}</td>
+                            <td class="table-cell table-cell-muted" style="font-size: 0.875rem;">{{ exp.destination }}</td>
                             <td class="table-cell" style="font-size: 0.875rem; white-space: nowrap;">
                                 {{ exp.object_count }}
                                 {% if exp.types_summary %}
                                 <span class="table-cell-muted" style="font-size: 0.75rem;" title="Objects per type">({{ exp.types_summary }})</span>
                                 {% endif %}
                             </td>
-                            <td class="table-cell table-cell-muted" style="font-size: 0.8125rem; font-family: 'JetBrains Mono', monospace;">
+                            <td class="table-cell table-cell-muted" style="font-size: 0.875rem; font-family: 'JetBrains Mono', monospace;">
                                 {{ exp.size_human }}
                             </td>
-                            <td class="table-cell table-cell-muted" style="font-size: 0.8125rem; white-space: nowrap;">
+                            <td class="table-cell table-cell-muted" style="font-size: 0.875rem; white-space: nowrap;">
                                 {{ exp.created }} UTC
                             </td>
                             <td class="table-cell" style="text-align: right;">
@@ -434,7 +434,7 @@
                 </table>
             </div>
             {% else %}
-            <p style="padding: 1.25rem 1.5rem; font-size: 0.9375rem; color: var(--color-ink-muted); margin: 0;">
+            <p style="padding: 1.25rem 1.5rem; font-size: 1rem; color: var(--color-ink-muted); margin: 0;">
                 No configuration file has been generated or pushed for this project yet.
             </p>
             {% endif %}

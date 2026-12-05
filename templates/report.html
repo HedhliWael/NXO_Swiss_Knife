@@ -1,0 +1,400 @@
+{% extends "base.html" %}
+
+{% block title %}{% if has_filter and not vendor %}{% if cves %}{{ cves|join(' · ') }} — {% endif %}{% elif vendor %}{{ product_label }} {{ firmware }} — {% endif %}Critical Vulnerability Report ({{ item_count }} item{{ 's' if item_count != 1 }}) — NXO Swiss Knife{% endblock %}
+
+{% block content %}
+<style>
+    /* ── A4 report sheet ─────────────────────────────────────────── */
+    .a4-wrap { max-width: 1280px; margin: 0 auto; padding: 1.5rem 1.5rem 3rem; }
+    .a4-toolbar { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 1rem; flex-wrap: wrap; align-items: center; }
+    .a4-back { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 500; color: var(--color-ink-muted); text-decoration: none; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); }
+    .a4-back:hover { color: var(--color-ink); background: var(--color-surface-sunken); }
+    .a4-print { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; color: white; background: var(--color-accent); border: 1px solid var(--color-accent); border-radius: var(--radius-md); padding: 0.6rem 1.1rem; cursor: pointer; }
+    .a4-print:hover { background: var(--color-accent-hover); }
+    /* History strip — the generated files list (latest first). */
+    .a4-history { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin: 0 0 1rem; padding: 0.625rem 0.875rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-sunken); }
+    .a4-history-label { font-size: 0.75rem; font-weight: 600; color: var(--color-ink-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-right: 0.25rem; }
+    .a4-history-link { font-size: 0.75rem; font-weight: 500; color: var(--color-accent); text-decoration: none; background: var(--color-surface-raised); border: 1px solid var(--color-border); border-radius: 9999px; padding: 0.2rem 0.65rem; white-space: nowrap; }
+    .a4-history-link:hover { border-color: var(--color-accent); background: var(--color-accent-light); }
+    .a4-sheet {
+        background: #ffffff; color: #1a1f2e; border: 1px solid #dbe2ec; border-radius: 14px;
+        box-shadow: 0 2px 6px rgb(16 28 49 / 0.08), 0 18px 44px -12px rgb(16 28 49 / 0.16);
+        max-width: 794px; margin: 0 auto; overflow: hidden;
+    }
+    /* ── Band ── */
+    .a4-band {
+        background: linear-gradient(135deg, #101c31 0%, #16294a 55%, #1d4ed8 140%);
+        color: #ffffff; padding: 2.25rem 2.5rem 1.75rem;
+    }
+    .a4-band-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-bottom: 1px solid rgb(255 255 255 / 0.18); padding-bottom: 1.1rem; margin-bottom: 1.5rem; }
+    .a4-kicker { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #9db8e8; }
+    .a4-title { font-size: 2.125rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.18; margin: 0 0 0.75rem; }
+    .a4-sub { font-size: 1.0625rem; color: #dbe6fa; margin: 0 0 1.25rem; font-weight: 500; }
+    .a4-sub .strong { color: #ffffff; font-weight: 700; }
+    .a4-band-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; font-size: 0.8125rem; color: #b9c9e6; }
+    .a4-band-meta strong { color: #ffffff; font-weight: 600; }
+    .a4-chip-live { display: inline-flex; align-items: center; gap: 0.375rem; background: rgb(52 211 153 / 0.16); border: 1px solid rgb(52 211 153 / 0.45); color: #6ee7b7; border-radius: 9999px; padding: 0.25rem 0.75rem; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; }
+    /* ── Items (one A4 page each) ── */
+    .a4-items { display: flex; flex-direction: column; }
+    .a4-item { padding: 1.75rem 2.5rem 1.25rem; display: flex; flex-direction: column; gap: 1.25rem; }
+    .a4-item + .a4-item { border-top: 4px double #dbe2ec; }
+    .a4-item-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    .a4-item-kicker { font-size: 0.625rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #1d4ed8; background: #e8effc; border: 1px solid #c9d8f8; border-radius: 4px; padding: 0.15rem 0.5rem; display: inline-block; margin: 0 0 0.5rem; }
+    .a4-item-badges { display: flex; align-items: center; gap: 0.375rem; flex-wrap: wrap; }
+    .a4-body { padding: 1.75rem 2.5rem 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; }
+    .a4-meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
+    .a4-stat { background: #f5f7fa; border: 1px solid #e4e9f1; border-radius: 10px; padding: 0.875rem 1rem; }
+    .a4-stat-label { font-size: 0.625rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #5a6578; margin: 0 0 0.4rem; }
+    .a4-stat-value { font-size: 1.0625rem; font-weight: 700; color: #1a1f2e; margin: 0; line-height: 1.3; }
+    .a4-stat-sub { font-size: 0.75rem; color: #5a6578; margin: 0.3rem 0 0; }
+    .a4-section { border-top: 1px solid #e4e9f1; padding-top: 1.25rem; }
+    .a4-sec-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.875rem; }
+    .a4-sec-title { font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; color: #16233a; margin: 0; }
+    .a4-sec-kicker { font-size: 0.625rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #1d4ed8; background: #e8effc; border: 1px solid #c9d8f8; border-radius: 4px; padding: 0.15rem 0.5rem; }
+    .a4-h2 { font-size: 1.3rem; font-weight: 700; letter-spacing: -0.015em; color: #111827; margin: 0 0 0.5rem; line-height: 1.4; }
+    .a4-cve-row { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-bottom: 0.875rem; }
+    .a4-cve { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; font-weight: 500; background: #f1f5f9; border: 1px solid #e2e8f0; color: #475569; border-radius: 6px; padding: 0.2rem 0.5rem; }
+    .a4-desc { font-size: 0.9375rem; line-height: 1.72; color: #2a3350; margin: 0 0 0.75rem; }
+    .a4-date-src { font-size: 0.8125rem; color: #5a6578; margin: 0; }
+    .a4-date-src a { color: #1d4ed8; text-decoration: none; font-weight: 600; border-bottom: 1px dotted #1d4ed8; }
+    /* ── Releases ── */
+    .a4-releases { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .a4-release { border-radius: 10px; padding: 1rem 1.125rem; border: 1px solid; }
+    .a4-release-safe { background: #f0fdf7; border-color: #bbe6d0; }
+    .a4-release-hit { background: #fef6f6; border-color: #f3c9c9; }
+    .a4-release-head { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 0.625rem; }
+    .a4-release-safe .a4-release-head { color: #047857; }
+    .a4-release-hit .a4-release-head { color: #b91c1c; }
+    .a4-version-list { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.375rem; }
+    .a4-version { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; font-weight: 600; background: #ffffff; border: 1px solid #d6e2ec; border-radius: 6px; padding: 0.3rem 0.55rem; color: #16233a; }
+    .a4-version-note { font-size: 0.75rem; color: #5a6578; margin: 0.5rem 0 0; line-height: 1.5; }
+    /* ── Remediation ── */
+    .a4-card-remediation { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 1.25rem 1.5rem; display: flex; gap: 1rem; align-items: flex-start; }
+    .a4-icon-wrap { flex-shrink: 0; width: 2.5rem; height: 2.5rem; border-radius: 9999px; background: #047857; color: #ffffff; display: flex; align-items: center; justify-content: center; }
+    .a4-rem-text { font-size: 0.9375rem; line-height: 1.7; color: #065f46; margin: 0 0 0.5rem; }
+    .a4-rem-text strong { color: #064e3b; }
+    .a4-rem-note { font-size: 0.8125rem; color: #047857; margin: 0; line-height: 1.6; }
+    /* ── Details table ── */
+    .a4-details { border: 1px solid #e4e9f1; border-radius: 10px; overflow: hidden; }
+    .a4-detail-row { display: grid; grid-template-columns: 210px 1fr; border-bottom: 1px solid #eef2f7; }
+    .a4-detail-row:last-child { border-bottom: none; }
+    .a4-detail-row:nth-child(odd) { background: #f9fafb; }
+    .a4-detail-key { padding: 0.625rem 0.875rem; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #5a6578; border-right: 1px solid #eef2f7; display: flex; align-items: center; }
+    .a4-detail-value { padding: 0.625rem 0.875rem; font-size: 0.875rem; color: #1a1f2e; }
+    .a4-detail-value .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; }
+    /* ── Item footer / document footer ── */
+    .a4-item-foot { border-top: 1px solid #e4e9f1; margin-top: auto; padding-top: 0.75rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; font-size: 0.6875rem; color: #8b95a5; }
+    .a4-footer { border-top: 1px solid #e4e9f1; padding: 0.875rem 2.5rem 1.25rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; font-size: 0.6875rem; color: #8b95a5; }
+    .a4-verdict-badge { display: inline-flex; align-items: center; gap: 0.375rem; border-radius: 6px; padding: 0.2rem 0.6rem; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+    .verdict-vulnerable { background: #fef2f2; color: #b91c1c; border: 1px solid #fca5a5; }
+    .verdict-may-be-affected { background: #fffbeb; color: #b45309; border: 1px solid #fcd34d; }
+    .verdict-review { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .verdict-patched { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .verdict-info { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+    .sev-critical { background: #fef2f2; color: #b91c1c; border: 1px solid #fca5a5; }
+    .sev-high { background: #fffbeb; color: #b45309; border: 1px solid #fcd34d; }
+    .sev-medium { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .sev-low, .sev-info { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+    .a4-badge { display: inline-flex; align-items: center; gap: 0.3rem; border-radius: 6px; padding: 0.2rem 0.6rem; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+    /* ── Error / empty states ── */
+    .a4-alert { border-radius: 12px; padding: 1.5rem; display: flex; gap: 1rem; align-items: flex-start; }
+    .a4-alert-error { background: #fef2f2; border: 1px solid #fca5a5; }
+    .a4-alert-empty { background: #f5f7fa; border: 1px solid #e4e9f1; }
+    .a4-alert-icon { flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; }
+    .a4-alert-error .a4-alert-icon { background: #dc2626; color: #ffffff; }
+    .a4-alert-empty .a4-alert-icon { background: #8b95a5; color: #ffffff; }
+    .a4-alert-title { font-size: 1.0625rem; font-weight: 700; margin: 0 0 0.375rem; color: #b91c1c; }
+    .a4-alert-empty .a4-alert-title { color: #16233a; }
+    .a4-alert-text { font-size: 0.875rem; line-height: 1.65; color: #4a5568; margin: 0; }
+    .a4-alert-code { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.5rem 0.75rem; margin: 0.75rem 0 0; word-break: break-word; white-space: pre-wrap; }
+    .a4-alert-link { display: inline-flex; margin-top: 0.75rem; font-size: 0.8125rem; font-weight: 600; color: #1d4ed8; text-decoration: none; }
+    /* ── Print: A4 page ready ── */
+    @media print {
+        @page { size: A4; margin: 12mm; }
+        * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+        .a4-wrap { max-width: 100%; padding: 0; }
+        .a4-toolbar, .a4-history { display: none; }
+        body { background: #ffffff; }
+        .site-header, footer { display: none; }
+        .a4-sheet { max-width: 100%; box-shadow: none; border: none; border-radius: 0; }
+        /* Each filtered item starts on its own A4 page; the cards inside an
+           item must never split across a page. */
+        .a4-item + .a4-item { page-break-before: always; break-before: page; border-top: none; }
+        .a4-meta-grid, .a4-stat, .a4-section, .a4-release, .a4-card-remediation, .a4-details, .a4-item-head { break-inside: avoid; page-break-inside: avoid; }
+        .a4-item { padding: 0 0 0.5rem; gap: 1rem; }
+        .a4-item + .a4-item { padding-top: 0; }
+        .entrance, .entrance-delay-2, .entrance-delay-3, .entrance-delay-4 { animation: none !important; }
+    }
+    @media (max-width: 700px) {
+        .a4-meta-grid { grid-template-columns: repeat(2, 1fr); }
+        .a4-releases { grid-template-columns: 1fr; }
+        .a4-detail-row { grid-template-columns: 1fr; }
+        .a4-detail-key { border-right: none; border-bottom: 1px solid #eef2f7; padding-bottom: 0.4rem; }
+        .a4-item, .a4-body { padding-left: 1.5rem; padding-right: 1.5rem; }
+        .a4-band { padding: 1.5rem 1.5rem 1.25rem; }
+        .a4-footer, .a4-item-foot { padding-left: 1.5rem; padding-right: 1.5rem; }
+    }
+</style>
+
+<div class="a4-wrap">
+    <div class="a4-toolbar">
+        <a class="a4-back" href="{{ url_for('views.audit_firewall_page') }}">← Back to Audit Firewall</a>
+        <button type="button" class="a4-print" onclick="window.print()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Print / Save as PDF
+        </button>
+    </div>
+
+    {% if report_history %}
+    <!-- The history list of the generated files (latest first). -->
+    <div class="a4-history">
+        <span class="a4-history-label">Generated reports</span>
+        {% for report in report_history %}
+        <a class="a4-history-link" href="{{ report.url }}" title="{{ report.title }} — {{ report.created_at[:10] }}">{{ report.title }} · {{ report.created_at[:10] }}</a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <article class="a4-sheet entrance">
+        <!-- ── Report band ── -->
+        <header class="a4-band">
+            <div class="a4-band-top">
+                <span class="a4-kicker">NXO Swiss Knife · Security Report</span>
+                <span class="a4-chip-live">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>
+                    Live · feeds consulted
+                </span>
+            </div>
+            <h1 class="a4-title">Critical Vulnerability<br>Report</h1>
+            <p class="a4-sub">{% if vendor %}{{ product_label }} {{ firmware }} — <span class="strong">{{ vendor_label }}</span>{% else %}<span class="strong">{{ vendor_label }}</span>{% if cves %} — <span class="strong">{{ cves|join(' · ') }}</span>{% endif %}{% endif %} · <span class="strong">{{ item_count }} vulnerabilit{{ 'y' if item_count == 1 else 'ies' }}</span> listed</p>
+            <div class="a4-band-meta">
+                <span>Firmware checked: <strong>{{ firmware }}</strong></span>
+                <span>Report date: <strong>{% if item and item.date %}{{ item.date[:10] }}{% elif result and result.generated_at %}{{ result.generated_at[:10] }}{% else %}—{% endif %}</strong></span>
+                <span>Items: <strong>{{ item_count }} of {{ result.counts.total if result else 0 }} matched</strong></span>
+                {% if severities %}<span>Severities: <strong>{{ severities|join(', ') }}</strong></span>{% endif %}
+                <span>Sections: <strong>{{ sections_included|join(', ') or '—' }}</strong></span>
+            </div>
+        </header>
+
+        {% if error %}
+            <!-- Backend error state -->
+            <div class="a4-body">
+                <div class="a4-alert a4-alert-error">
+                    <div class="a4-alert-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12" y2="17.01"/></svg>
+                    </div>
+                    <div>
+                        <p class="a4-alert-title">The audit backend could not produce a report</p>
+                        <p class="a4-alert-text">The feeds were consulted by the <strong>Audit Firewall</strong> engine, but the consultation failed and no audit result could be built. Check the network and the feeds below — then open the report again.</p>
+                        <div class="a4-alert-code">{{ error }}</div>
+                        <a class="a4-alert-link" href="{{ url_for('views.audit_firewall_page') }}">Open Audit Firewall page →</a>
+                    </div>
+                </div>
+            </div>
+        {% elif not item %}
+            <!-- Empty state -->
+            <div class="a4-body">
+                <div class="a4-alert a4-alert-empty">
+                    <div class="a4-alert-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    </div>
+                    <div>
+                        <p class="a4-alert-title">{% if has_filter %}No vulnerability listed for the selected filter{% else %}No critical vulnerability listed for {{ product_label }} {{ firmware }}{% endif %}</p>
+                        <p class="a4-alert-text">The audit engine returned no known critical items for this vendor + firmware version. This can happen when the feeds are down, or when the version is already patched. Check the feed table and run a fresh audit on the <a href="{{ url_for('views.audit_firewall_page') }}" style="color: #1d4ed8; font-weight: 600;">Audit Firewall</a> page.</p>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <!-- ── The filtered elements: one A4 page per item ── -->
+            <div class="a4-items">
+                {% for it in items %}
+                <div class="a4-item">
+                    <div class="a4-item-head">
+                        <div style="min-width: 0;">
+                            <p class="a4-item-kicker">Item {{ it.position }} of {{ item_count }}{% if it.is_featured %} · Featured{% endif %}</p>
+                            <h3 class="a4-h2" style="margin: 0;">{{ it.title }}</h3>
+                        </div>
+                        <div class="a4-item-badges">
+                            <span class="a4-badge {{ it.severity_class }}">{{ it.severity_label }}</span>
+                            <span class="a4-badge {{ it.verdict_class }}">{{ it.verdict_label }}</span>
+                        </div>
+                    </div>
+
+                    {% if include_facts %}
+                    <div class="a4-meta-grid">
+                        {% if firmware != '—' %}
+                        <div class="a4-stat">
+                            <p class="a4-stat-label">Firmware</p>
+                            <p class="a4-stat-value">{{ firmware }}</p>
+                            <p class="a4-stat-sub">{{ vendor_label }} · {{ product_label }}</p>
+                        </div>
+                        {% endif %}
+                        <div class="a4-stat">
+                            <p class="a4-stat-label">Severity</p>
+                            <p class="a4-stat-value"><span class="a4-badge {{ it.severity_class }}">{{ it.severity_label }}</span></p>
+                            <p class="a4-stat-sub">{% if it.cvss is not none %}CVSS {{ it.cvss }}{% else %}Not scored{% endif %}</p>
+                        </div>
+                        <div class="a4-stat">
+                            <p class="a4-stat-label">Verdict</p>
+                            <p class="a4-stat-value"><span class="a4-badge {{ it.verdict_class }}">{{ it.verdict_label }}</span></p>
+                            <p class="a4-stat-sub">{% if it.exploited %}Exploited in the wild{% else %}Not exploited yet{% endif %}</p>
+                        </div>
+                        <div class="a4-stat">
+                            <p class="a4-stat-label">CVSS</p>
+                            <p class="a4-stat-value">{{ it.cvss if it.cvss is not none else "n/a" }}</p>
+                            <p class="a4-stat-sub">Declared CVSS score</p>
+                        </div>
+                        <div class="a4-stat">
+                            <p class="a4-stat-label">Exploited in the wild</p>
+                            <p class="a4-stat-value">{% if it.exploited %}<span class="a4-badge sev-critical">YES</span>{% else %}<span class="a4-badge sev-info">No</span>{% endif %}</p>
+                            <p class="a4-stat-sub">{% if it.kev %}CISA KEV listed{% elif it.exploited %}In-the-wild activity{% else %}Not listed{% endif %}</p>
+                        </div>
+                        <div class="a4-stat">
+                            <p class="a4-stat-label">CVE coverage</p>
+                            <p class="a4-stat-value">{{ it.cves|length }}{% if it.cves|length == 1 %} CVE{% else %} CVEs{% endif %}</p>
+                            <p class="a4-stat-sub">{{ it.cves[0] if it.cves else "No CVE listed" }}</p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if include_description %}
+                    <section class="a4-section">
+                        <div class="a4-sec-head">
+                            <span class="a4-sec-kicker">Description</span>
+                            <h2 class="a4-sec-title">What is the vulnerability?</h2>
+                        </div>
+                        {% if it.cves %}
+                        <div class="a4-cve-row">
+                            {% for cve in it.cves %}<span class="a4-cve">{{ cve }}</span>{% endfor %}
+                        </div>
+                        {% endif %}
+                        <p class="a4-desc">{{ it.short_desc }}</p>
+                        <p class="a4-date-src">Advisory date: {{ it.date[:10] if it.date else "—" }} · Source: <a href="{{ it.link }}" target="_blank" rel="noopener">{{ it.source }}</a></p>
+                    </section>
+                    {% endif %}
+
+                    {% if include_releases %}
+                    <section class="a4-section">
+                        <div class="a4-sec-head">
+                            <span class="a4-sec-kicker">Affected releases</span>
+                            <h2 class="a4-sec-title">Versions to watch</h2>
+                        </div>
+                        <div class="a4-releases">
+                            <div class="a4-release a4-release-safe">
+                                <div class="a4-release-head">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                    Safe from
+                                </div>
+                                {% if it.fixed_versions %}
+                                <ul class="a4-version-list">
+                                    {% for v in it.fixed_versions %}<li class="a4-version">{{ v }}</li>{% endfor %}
+                                </ul>
+                                <p class="a4-version-note">These releases contain the fix.</p>
+                                {% else %}
+                                <p class="a4-version-note">No safe version was extracted from the feed.</p>
+                                {% endif %}
+                            </div>
+                            <div class="a4-release a4-release-hit">
+                                <div class="a4-release-head">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                    Affected below
+                                </div>
+                                {% if it.affected_below %}
+                                <ul class="a4-version-list">
+                                    {% for v in it.affected_below %}<li class="a4-version">{{ v }}</li>{% endfor %}
+                                </ul>
+                                <p class="a4-version-note">These releases are vulnerable.</p>
+                                {% else %}
+                                <p class="a4-version-note">No affected range was extracted from the feed.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </section>
+                    {% endif %}
+
+                    {% if include_remediation %}
+                    <section class="a4-section">
+                        <div class="a4-sec-head">
+                            <span class="a4-sec-kicker">Remediation</span>
+                            <h2 class="a4-sec-title">How to fix it</h2>
+                        </div>
+                        <div class="a4-card-remediation">
+                            <div class="a4-icon-wrap">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                            </div>
+                            <div>
+                                {% if it.remediation_version %}
+                                <p class="a4-rem-text">Apply the vendor's fix — update the <strong>{{ product_label }} {{ firmware }}</strong> to <strong>{{ it.remediation_version }}</strong> or later{% if it.fixed_versions|length > 1 %} (or the first safe release from the advisory){% endif %}.</p>
+                                {% else %}
+                                <p class="a4-rem-text">Apply the fix published in the advisory for this item — <strong>no safe version was extracted</strong> from the feed, so the exact target release must be taken from the {{ vendor_label }} advisory.</p>
+                                {% endif %}
+                                <p class="a4-rem-note">{{ it.verdict_detail if it.verdict_detail else "Firmware " + firmware + " falls below the safe-version boundary extracted from the feed." }}</p>
+                            </div>
+                        </div>
+                    </section>
+                    {% endif %}
+
+                    {% if include_details %}
+                    <section class="a4-section">
+                        <div class="a4-sec-head">
+                            <span class="a4-sec-kicker">Details</span>
+                            <h2 class="a4-sec-title">All useful information</h2>
+                        </div>
+                        <div class="a4-details">
+                            <div class="a4-detail-row">
+                                <div class="a4-detail-key">Item ID</div>
+                                <div class="a4-detail-value"><span class="mono">{{ it.id }}</span></div>
+                            </div>
+                            <div class="a4-detail-row">
+                                <div class="a4-detail-key">CVEs</div>
+                                <div class="a4-detail-value">{% if it.cves %}<span class="mono">{{ it.cves|join(' · ') }}</span>{% else %}—{% endif %}</div>
+                            </div>
+                            <div class="a4-detail-row">
+                                <div class="a4-detail-key">Verdict</div>
+                                <div class="a4-detail-value"><span class="a4-badge {{ it.verdict_class }}">{{ it.verdict_label }}</span>{% if it.verdict_detail %}<span style="color: #5a6578; margin-left: 0.5rem; font-size: 0.8125rem;">{{ it.verdict_detail }}</span>{% endif %}</div>
+                            </div>
+                            <div class="a4-detail-row">
+                                <div class="a4-detail-key">Severity</div>
+                                <div class="a4-detail-value"><span class="a4-badge {{ it.severity_class }}">{{ it.severity_label }}</span>{% if it.cvss is not none %} · CVSS <strong>{{ it.cvss }}</strong>{% endif %}</div>
+                            </div>
+                            <div class="a4-detail-row">
+                                <div class="a4-detail-key">CISA KEV</div>
+                                <div class="a4-detail-value">{% if it.kev %}Listed in the CISA Known Exploited Vulnerabilities catalog{% else %}Not listed{% endif %}</div>
+                            </div>
+                            <div class="a4-detail-row">
+                                <div class="a4-detail-key">Exploited in the wild</div>
+                                <div class="a4-detail-value">{% if it.exploited %}Yes — active exploitation reported in the feed{% else %}No{% endif %}</div>
+                            </div>
+                            <div class="a4-detail-row">
+                                <div class="a4-detail-key">Advisory date</div>
+                                <div class="a4-detail-value">{{ it.date[:10] if it.date else "—" }}</div>
+                            </div>
+                            <div class="a4-detail-row">
+                                <div class="a4-detail-key">Source</div>
+                                <div class="a4-detail-value"><a href="{{ it.link }}" target="_blank" rel="noopener" style="color: #1d4ed8; font-weight: 600;">{{ it.source }}</a>{% if it.link %} · <a href="{{ it.link }}" target="_blank" rel="noopener" style="font-size: 0.75rem; color: #1d4ed8;">Advisory link</a>{% endif %}</div>
+                            </div>
+                            <div class="a4-detail-row">
+                                <div class="a4-detail-key">Feeds consulted</div>
+                                <div class="a4-detail-value">{{ result.feeds_ok|length if result else 0 }} of {{ result.feeds_ok|length + result.feeds_error|length if result else 0 }} ok · {{ result.feeds_error|length if result else 0 }} unavailable</div>
+                            </div>
+                        </div>
+                    </section>
+                    {% endif %}
+
+                    <div class="a4-item-foot">
+                        <span>Item {{ it.position }} of {{ item_count }} · {{ it.id }}</span>
+                        <span>NXO Swiss Knife — Audit Firewall sources · not a substitute for the vendor advisory</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- ── Footer ── -->
+        <footer class="a4-footer">
+            <span>NXO Swiss Knife — {{ vendor_label }} {{ product_label }}{% if firmware != '—' %} {{ firmware }}{% endif %} critical vulnerability report — {{ item_count }} item{{ 's' if item_count != 1 }}</span>
+            <span>Generated from the Audit Firewall sources · not a substitute for the vendor advisory</span>
+        </footer>
+    </article>
+</div>
+{% endblock %}
