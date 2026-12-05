@@ -14,8 +14,13 @@ instance/swissknife.db
 # Generated configuration files (export records; kept on disk per project)
 instance/exports/
 
+# Generated one-page A4 PDF reports (Audit Firewall — per-item Generate report)
+instance/reports/
+
 # Reference sample configurations (multi-MB; searched via the Vector DB only)
 files/
 
-# ignore md files
+# ignore md files — except the vendor supported-model source lists, which are
+# app data (parsed by app/views.py) and must stay under version control
 *.md
+!app/vendors/sources/*.md

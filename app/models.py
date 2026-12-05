@@ -125,6 +125,9 @@ class Firewall(db.Model):
     name = db.Column(db.String(120), nullable=False)
     vendor = db.Column(db.String(32), nullable=False, index=True)
     model = db.Column(db.String(120), nullable=True)
+    # Firmware version reported by the admin (e.g. FortiOS 7.4.2 / PAN-OS 11.2.4) —
+    # used by the Audit firewall to compare the feed version ranges against it.
+    firmware_version = db.Column(db.String(64), nullable=True)
     management_ip = db.Column(db.String(45), nullable=True)
     # Soft delete: deleted firewalls land in the Trash (restorable) instead
     # of being removed from the database. Their objects follow into the
@@ -171,6 +174,7 @@ class Firewall(db.Model):
             "name": self.name,
             "vendor": self.vendor,
             "model": self.model,
+            "firmware_version": self.firmware_version,
             "management_ip": self.management_ip,
             "auth_mode": self.auth_mode or "password",
             "description": self.description,
@@ -553,6 +557,73 @@ class ExportRecord(db.Model):
             "object_count": self.object_count,
             "counts": self.counts or {},
             "size_bytes": self.size_bytes,
+            "user": self.user,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
+
+
+class GeneratedReport(db.Model):
+    """One report generated from the Audit Firewall page.
+
+    The history list of the generated files (the page's "Generated reports"
+    section): every generation writes one record. The per-item "Generate
+    report" action produces a **one-page A4 PDF** of the clicked vulnerability
+    (the file in ``instance/reports/`` — ``file_path`` / ``filename``, served
+    by ``/reports/<id>`` open + ``/reports/<id>/download``) and points ``url``
+    at it; earlier wizard records carry the bookmarkable HTML ``/report``
+    URL instead (no file).
+    """
+
+    __tablename__ = "generated_reports"
+
+    id = db.Column(db.Integer, primary_key=True)
+    # "vendor" = vendor + firmware line + severity, "cve" = a CVE (optionally
+    # restricted to one vendor).
+    mode = db.Column(db.String(16), nullable=False, default="vendor")
+    vendor = db.Column(db.String(32), nullable=True, index=True)  # null = all vendors
+    firmware = db.Column(db.String(32), nullable=True)  # line base, e.g. 7.4
+    severities = db.Column(db.JSON, nullable=False, default=list)
+    cves = db.Column(db.JSON, nullable=False, default=list)
+    sections = db.Column(db.JSON, nullable=False, default=list)
+    item_count = db.Column(db.Integer, nullable=False, default=0)
+    item_ids = db.Column(db.JSON, nullable=False, default=list)
+    # The generated one-page A4 PDF (per-item "Generate report" action);
+    # legacy records (the old wizard's HTML /report URL) carry no file.
+    filename = db.Column(db.String(255), nullable=True)
+    file_path = db.Column(db.String(1024), nullable=True)
+    url = db.Column(db.String(1024), nullable=False)  # /reports/<id> (PDF) or the bookmarkable /report URL
+    user = db.Column(db.String(120), nullable=True)
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
+
+    @property
+    def title(self):
+        """Human title of the generated report (filter summary)."""
+        from .views import REPORT_PRODUCT_LABELS
+        from .excel_engine import VENDOR_LABELS
+
+        if self.mode == "cve":
+            vendor_part = VENDOR_LABELS.get(self.vendor, self.vendor) if self.vendor else "All vendors"
+            return f"{', '.join(self.cves or [])} — {vendor_part}"
+        product = REPORT_PRODUCT_LABELS.get(self.vendor, "")
+        base = f"{product} {self.firmware}".strip()
+        vendor_part = VENDOR_LABELS.get(self.vendor, self.vendor or "All vendors")
+        severity_part = ", ".join(self.severities or []) or "all severities"
+        return f"{vendor_part} {base} — {severity_part}".strip()
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "mode": self.mode,
+            "vendor": self.vendor,
+            "firmware": self.firmware,
+            "severities": self.severities or [],
+            "cves": self.cves or [],
+            "sections": self.sections or [],
+            "item_count": self.item_count or 0,
+            "item_ids": self.item_ids or [],
+            "filename": self.filename,
+            "url": self.url,
+            "title": self.title,
             "user": self.user,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }

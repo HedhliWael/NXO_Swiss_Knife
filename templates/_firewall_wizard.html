@@ -1,5 +1,5 @@
 <!-- 3-step firewall creation wizard -->
-<div x-data='firewallWizard({{ object_types | tojson }})' class="space-y-5">
+<div x-data='firewallWizard({{ object_types | tojson }}, {{ vendor_models | tojson }})' class="space-y-5">
     <div class="flex items-start justify-between gap-4">
         <h2 class="text-lg font-bold text-slate-900">New Firewall</h2>
         <button @click="showFirewallWizard = false" class="btn-ghost px-2 py-2 text-slate-400">
@@ -34,9 +34,36 @@
                 </select>
             </div>
 
-            <div>
+            <!-- Model: free-text input with a searchable dropdown of the
+                 vendor's supported models (filters as you type; selection
+                 is optional — any typed value is kept as-is). -->
+            <div class="model-field">
                 <label class="input-label">Model</label>
-                <input type="text" x-model="model" placeholder="e.g. FortiGate 600E" class="input">
+                <input type="text" x-model="model"
+                       placeholder="e.g. FG-600E — type to search"
+                       class="input"
+                       @focus="openModelList()"
+                       @input="openModelList()"
+                       @blur="closeModelList()"
+                       @keydown.escape="closeModelList()"
+                       @keydown.down.prevent="moveModelHighlight(1)"
+                       @keydown.up.prevent="moveModelHighlight(-1)"
+                       @keydown.enter="selectHighlightedModel()">
+                <ul x-show="modelListOpen" x-transition class="model-dropdown">
+                    <template x-for="(option, index) in modelOptions()" :key="option">
+                        <li :class="{ 'is-highlighted': modelHighlight === index }"
+                            @mousedown.prevent="selectModel(option)"
+                            x-text="option"></li>
+                    </template>
+                    <li x-show="!modelOptions().length" class="model-dropdown-empty"
+                        x-text="model.trim() ? 'No supported model matches — the typed value is kept.' : 'No supported models listed for this vendor.'"></li>
+                </ul>
+            </div>
+
+            <div>
+                <label class="input-label">Firmware version</label>
+                <input type="text" x-model="firmware_version" placeholder="e.g. 7.4.2 (FortiOS) / 11.2.4 (PAN-OS)" class="input">
+                <p class="text-xs text-slate-400 mt-1">Used by the Audit firewall to match the security feeds against this firewall.</p>
             </div>
 
             <div>
@@ -148,6 +175,7 @@
             <p><span class="text-slate-500">Name:</span> <span class="font-medium" x-text="name.trim()"></span></p>
             <p><span class="text-slate-500">Vendor:</span> <span x-text="vendor"></span></p>
             <p x-show="model.trim()"><span class="text-slate-500">Model:</span> <span x-text="model.trim()"></span></p>
+            <p x-show="firmware_version.trim()"><span class="text-slate-500">Firmware:</span> <span x-text="firmware_version.trim()"></span></p>
             <p x-show="management_ip.trim()"><span class="text-slate-500">Mgmt IP:</span> <span x-text="management_ip.trim()"></span></p>
             <p><span class="text-slate-500">Auth:</span> <span x-text="auth_mode === 'token' ? 'API token' : 'Login / password'"></span></p>
         </div>
@@ -191,7 +219,7 @@
                 </a>
                 <button type="button" x-show="!importError" @click="done()"
                         class="btn btn-primary text-xs">
-                    Done — go to dashboard
+                    Done — go to Converter
                 </button>
             </div>
         </div>

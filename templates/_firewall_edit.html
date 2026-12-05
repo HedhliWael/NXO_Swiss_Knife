@@ -1,7 +1,7 @@
 <!-- Firewall edit modal -->
 <template x-if="editing">
     <div
-        x-data='firewallEdit({{ vendor_choices | tojson }}, editing.id, () => reloadFirewalls())'
+        x-data='firewallEdit({{ vendor_choices | tojson }}, editing.id, {{ vendor_models | tojson }}, () => reloadFirewalls())'
         x-init="init()"
         x-show="open"
         class="modal-overlay"
@@ -31,9 +31,36 @@
                     </select>
                 </div>
 
-                <div>
+                <!-- Model: free-text input with a searchable dropdown of the
+                     vendor's supported models (filters as you type; selection
+                     is optional — any typed value is kept as-is). -->
+                <div class="model-field">
                     <label class="input-label">Model</label>
-                    <input type="text" x-model="model" placeholder="e.g. FortiGate 600E" class="input">
+                    <input type="text" x-model="model"
+                           placeholder="e.g. FG-600E — type to search"
+                           class="input"
+                           @focus="openModelList()"
+                           @input="openModelList()"
+                           @blur="closeModelList()"
+                           @keydown.escape="closeModelList()"
+                           @keydown.down.prevent="moveModelHighlight(1)"
+                           @keydown.up.prevent="moveModelHighlight(-1)"
+                           @keydown.enter="selectHighlightedModel()">
+                    <ul x-show="modelListOpen" x-transition class="model-dropdown">
+                        <template x-for="(option, index) in modelOptions()" :key="option">
+                            <li :class="{ 'is-highlighted': modelHighlight === index }"
+                                @mousedown.prevent="selectModel(option)"
+                                x-text="option"></li>
+                        </template>
+                        <li x-show="!modelOptions().length" class="model-dropdown-empty"
+                            x-text="model.trim() ? 'No supported model matches — the typed value is kept.' : 'No supported models listed for this vendor.'"></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <label class="input-label">Firmware version</label>
+                    <input type="text" x-model="firmware_version" placeholder="e.g. 7.4.2 (FortiOS) / 11.2.4 (PAN-OS)" class="input">
+                    <p class="text-xs text-slate-400 mt-1">Used by the Audit firewall to match the security feeds against this firewall.</p>
                 </div>
 
                 <div>

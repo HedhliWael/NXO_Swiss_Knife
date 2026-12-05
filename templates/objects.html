@@ -4,17 +4,14 @@
 
 {% block nav %}
 {% if project %}
-    <!-- Project-scoped object list: no Trash in the nav bar — the project
-         trash can is the icon in the page header below -->
+    <!-- Project-scoped object list: the project nav carries the Trash link
+         (the project's trash can — same target as the icon in the page
+         header below) -->
     {% include "_project_nav.html" %}
 {% else %}
-    <a href="{{ url_for('views.dashboard') }}" class="nav-link {% if request.endpoint == 'views.dashboard' %}active{% endif %}">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-        Dashboard
-    </a>
-    <a href="{{ url_for('views.trash_page') }}" class="nav-link {% if request.endpoint == 'views.trash_page' %}active{% endif %}">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-        Trash
+    <a href="{{ url_for('views.converter') }}" class="nav-link {% if request.endpoint == 'views.converter' %}active{% endif %}">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        Converter
     </a>
 {% endif %}
 {% endblock %}
@@ -26,7 +23,7 @@
         {% if project %}
             <a href="{{ url_for('views.project_detail', project_id=project.id) }}" class="link" style="font-size: 0.8125rem;">← Back to {{ project.name }}</a>
         {% else %}
-            <a href="{{ url_for('views.dashboard') }}" class="link" style="font-size: 0.8125rem;">← Dashboard</a>
+            <a href="{{ url_for('views.converter') }}" class="link" style="font-size: 0.8125rem;">← Converter</a>
         {% endif %}
 
         <h1 style="font-size: 2.25rem; font-weight: 700; color: var(--color-ink); margin-top: 0.5rem; letter-spacing: -0.01em;">

@@ -190,10 +190,10 @@ function toastHost() {
 
 
 // ---------------------------------------------------------------------------
-// Dashboard (projects + firewalls, hosts both creation wizards)
+// Converter (projects + firewalls, hosts both creation wizards)
 // ---------------------------------------------------------------------------
 
-function dashboard() {
+function converter() {
   return {
     projects: [],
     firewalls: [],
@@ -227,8 +227,8 @@ function dashboard() {
       }
     },
 
-    // Re-fetch both lists in place (used after a delete so the dashboard
-    // updates immediately — no full page reload needed).
+    // Re-fetch both lists in place (used after a delete so the converter
+    // page updates immediately — no full page reload needed).
     async reloadAll() {
       try {
         const [projects, firewalls] = await Promise.all([
@@ -369,7 +369,7 @@ function firewallDashboard() {
       this.deleteEntity(firewall);
     },
 
-    // See dashboard().deleteEntity: follow the post-delete 302 (final 200 =
+    // See converter().deleteEntity: follow the post-delete 302 (final 200 =
     // success) and refresh the list in place instead of reloading the page.
     async deleteEntity(firewall) {
       try {
@@ -483,20 +483,79 @@ function projectWizard() {
 
 
 // ---------------------------------------------------------------------------
+// Searchable "Model" field — shared by the firewall creation wizard
+// (step 1) and the firewall edit modal.
+//
+// The field stays a free-text input (any value is accepted); while it is
+// focused it shows a dropdown of the supported models of the selected
+// vendor (sent by the server, parsed from app/vendors/sources/paloalto_models.md
+// and app/vendors/sources/fortinet_models.md) that filters as you type.
+// Clicking (or arrow-keys + Enter on) an entry fills the field; whatever the
+// user types that is not in the list is kept as-is.
+// ---------------------------------------------------------------------------
+
+function modelField(vendorModels) {
+  return {
+    vendorModels: vendorModels && typeof vendorModels === "object" ? vendorModels : {},
+    modelListOpen: false,
+    modelHighlight: -1,
+    // Supported models for the selected vendor (all of them, combined, while
+    // no vendor is picked yet), filtered by the current field content.
+    modelOptions() {
+      const vendor = (this.vendor || "").trim().toLowerCase();
+      const source = vendor
+        ? this.vendorModels[vendor] || []
+        : Object.values(this.vendorModels).flat();
+      const query = (this.model || "").trim().toLowerCase();
+      return query ? source.filter((m) => m.toLowerCase().includes(query)) : source;
+    },
+    openModelList() {
+      this.modelListOpen = true;
+      this.modelHighlight = -1;
+    },
+    closeModelList() {
+      this.modelListOpen = false;
+      this.modelHighlight = -1;
+    },
+    moveModelHighlight(delta) {
+      const options = this.modelOptions();
+      if (!options.length) {
+        this.modelHighlight = -1;
+        return;
+      }
+      this.modelHighlight = (this.modelHighlight + delta + options.length) % options.length;
+    },
+    selectHighlightedModel() {
+      const options = this.modelOptions();
+      if (this.modelHighlight >= 0 && this.modelHighlight < options.length) {
+        this.selectModel(options[this.modelHighlight]);
+      }
+    },
+    selectModel(value) {
+      this.model = value;
+      this.modelListOpen = false;
+      this.modelHighlight = -1;
+    }
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Firewall creation wizard (3 steps)
 // Step 1: basic data (name, vendor, model, mgmt IP, auth, description)
 // Step 2: import configuration (file upload or REST API, connectivity check)
 // Step 3: create the firewall; option to skip the import
 // ---------------------------------------------------------------------------
 
-function firewallWizard(objectTypes) {
+function firewallWizard(objectTypes, vendorModels) {
   return {
+    ...modelField(vendorModels),
     objectTypes: objectTypes && objectTypes.length ? objectTypes : OBJECT_TYPES,
     step: 1,
     stepError: "",
     name: "",
     vendor: "",
     model: "",
+    firmware_version: "",
     management_ip: "",
     auth_mode: "password",
     api_username: "",
@@ -589,6 +648,7 @@ function firewallWizard(objectTypes) {
           name: this.name.trim(),
           vendor: this.vendor,
           model: this.model.trim() || null,
+          firmware_version: this.firmware_version.trim() || null,
           management_ip: this.management_ip.trim() || null,
           auth_mode: this.auth_mode,
           description: this.description.trim() || null
@@ -733,7 +793,7 @@ function firewallWizard(objectTypes) {
     },
 
     done() {
-      location.href = "/";
+      location.href = "/converter";
     }
   };
 }
@@ -746,8 +806,9 @@ function firewallWizard(objectTypes) {
 // onSaved so the page can refresh its firewall list.
 // ---------------------------------------------------------------------------
 
-function firewallEdit(vendorChoices, firewallId, onSaved) {
+function firewallEdit(vendorChoices, firewallId, vendorModels, onSaved) {
   return {
+    ...modelField(vendorModels),
     open: true,
     loading: false,
     loadError: "",
@@ -756,6 +817,7 @@ function firewallEdit(vendorChoices, firewallId, onSaved) {
     name: "",
     vendor: vendorChoices && vendorChoices.length ? vendorChoices[0] : "",
     model: "",
+    firmware_version: "",
     management_ip: "",
     auth_mode: "password",
     api_username: "",
@@ -774,6 +836,7 @@ function firewallEdit(vendorChoices, firewallId, onSaved) {
         this.name = fw.name;
         this.vendor = fw.vendor;
         this.model = fw.model || "";
+        this.firmware_version = fw.firmware_version || "";
         this.management_ip = fw.management_ip || "";
         this.auth_mode = fw.auth_mode || "password";
         this.api_username = fw.api_username || "";
@@ -801,6 +864,7 @@ function firewallEdit(vendorChoices, firewallId, onSaved) {
         name: this.name.trim(),
         vendor: this.vendor,
         model: this.model.trim() || null,
+        firmware_version: this.firmware_version.trim() || null,
         management_ip: this.management_ip.trim() || null,
         auth_mode: this.auth_mode,
         description: this.description.trim() || null
@@ -1812,9 +1876,9 @@ function importWizard(firewalls, projectId) {
     },
 
     // The page the wizard was opened from: the project page when a project
-    // id was passed (per-row Import action), the dashboard otherwise.
+    // id was passed (per-row Import action), the converter otherwise.
     goOrigin() {
-      location.href = this.projectId ? `/projects/${this.projectId}` : "/";
+      location.href = this.projectId ? `/projects/${this.projectId}` : "/converter";
     },
 
     next() {
@@ -1832,7 +1896,7 @@ function importWizard(firewalls, projectId) {
     back() {
       // Step 2 is the first step when a firewall was preselected — Back
       // leaves the wizard for the page it was opened from (project page or
-      // dashboard). Otherwise go back one wizard step.
+      // converter). Otherwise go back one wizard step.
       if (this.step === 2 && preselected) {
         this.goOrigin();
         return;
@@ -1949,7 +2013,7 @@ function importWizard(firewalls, projectId) {
 
 // ---------------------------------------------------------------------------
 // Trash Bin — two separate trashes:
-// - Dashboard trash (no projectId): deleted projects + firewalls only.
+// - Converter trash (no projectId): deleted projects + firewalls only.
 // - Project trash (projectId, the trash can on the project page): that
 //   project's deleted objects only.
 // ---------------------------------------------------------------------------
@@ -2004,7 +2068,7 @@ function trashBin(projectId) {
         const data = await api(url);
         this.projects = data.projects || [];
         this.firewalls = data.firewalls || [];
-        // Objects belong to the project trash can only — the dashboard
+        // Objects belong to the project trash can only — the converter
         // trash lists projects and firewalls.
         this.items = this.projectId ? data.items || [] : [];
       } catch (error) {
@@ -2147,11 +2211,59 @@ function trashBin(projectId) {
 }
 
 
-// ── User management (dashboard → Users section) ─────────────────
-// Local accounts behind the session login. The password of a generated
-// or reset account is returned by the API exactly once and shown in a
-// warning notice with a copy button (it is stored hashed and can never
-// be shown again).
+// ── User management (/users page + navbar dropdown) ─────────────────
+// Top-navbar user dropdown (base.html) — opens on CLICK/TAP only (no hover
+// behaviour, on purpose) and closes on a second click, an outside click,
+// Escape or navigation. Shows a read-only preview of the registered accounts
+// (GET /api/users, loaded lazily on first open) + the link to the dedicated
+// User management page (/users — userManagement()).
+function userMenu(me) {
+  return {
+    me,
+    users: [],
+    loading: false,
+    loaded: false,
+    error: "",
+    open: false,
+
+    toggleMenu() {
+      this.open ? this.closeMenu() : this.openMenu();
+    },
+
+    openMenu() {
+      this.open = true;
+      this.ensureLoaded();
+    },
+
+    closeMenu() {
+      this.open = false;
+    },
+
+    ensureLoaded() {
+      if (this.loaded || this.loading) return;
+      this.load();
+    },
+
+    async load() {
+      this.loading = true;
+      this.error = "";
+
+      try {
+        this.users = await api("/api/users");
+        this.loaded = true;
+      } catch (error) {
+        this.error = error.message || "Could not load the accounts.";
+      } finally {
+        this.loading = false;
+      }
+    },
+  };
+}
+
+// Local accounts behind the session login (the /users page).
+// The password of a generated or reset account is returned by the API exactly
+// once and shown in a warning notice with a copy button (it is stored hashed
+// and can never be shown again).
 function userManagement(me) {
   return {
     me,
@@ -2303,6 +2415,689 @@ function userManagement(me) {
       }
 
       return iso.replace("T", " ").slice(0, 16).replace(/\+.*$/, "") + " UTC";
+    }
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Quick Actions page (Generate Template, CSV → CLI)
+// ---------------------------------------------------------------------------
+// CSV → CLI: load a CSV (file or paste) or an .xlsx workbook (the same model
+// generated by the Excel templates), generate vendor CLI output, preview and
+// download. XLSX files are read server-side; a workbook with several sheets
+// asks which sheet to generate the CLI from.
+// ---------------------------------------------------------------------------
+function quickCsvToCli(vendorChoices, sampleCsv) {
+  return {
+    vendorChoices: vendorChoices || [],
+    vendor: (vendorChoices && vendorChoices[0] && vendorChoices[0].id) || "paloalto",
+    csv: "",
+    fileName: "",
+    source: "", // "" | "csv" | "xlsx"
+    file: null, // xlsx File object (kept for resending)
+    inspecting: false,
+    xlsxSheets: [],
+    xlsxSheet: "",
+    busy: false,
+    result: null,
+    error: "",
+
+    setCsvMode() {
+      this.source = "csv";
+      this.file = null;
+      this.xlsxSheets = [];
+      this.xlsxSheet = "";
+      this.inspecting = false;
+    },
+
+    useSample() {
+      this.setCsvMode();
+      this.csv = sampleCsv || "";
+      this.fileName = "sample CSV";
+      this.result = null;
+      this.error = "";
+    },
+
+    onManualCsvInput() {
+      // Pasting/typing in the CSV textarea switches back to the CSV mode.
+      if (this.source === "xlsx") this.setCsvMode();
+    },
+
+    onFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      this.result = null;
+      this.error = "";
+      this.inspecting = false;
+      this.xlsxSheets = [];
+      this.xlsxSheet = "";
+      this.fileName = file.name;
+
+      if (file.name.toLowerCase().endsWith(".xlsx")) {
+        this.setCsvMode();
+        this.source = "xlsx";
+        this.file = file;
+        this.csv = "";
+        this.inspectXlsx();
+        return;
+      }
+
+      this.setCsvMode();
+      const reader = new FileReader();
+      reader.onload = () => {
+        this.csv = String(reader.result || "");
+        this.file = null;
+        this.error = "";
+      };
+      reader.onerror = () => {
+        this.csv = "";
+        this.file = null;
+        this.error = `Could not read ${file.name}.`;
+      };
+      reader.readAsText(file);
+    },
+
+    _formData(sheet) {
+      const fd = new FormData();
+      fd.append("vendor", this.vendor);
+      fd.append("file", this.file, this.file.name);
+      if (sheet) fd.append("sheet", sheet);
+      return fd;
+    },
+
+    async inspectXlsx() {
+      this.inspecting = true;
+      try {
+        const response = await fetch("/api/quick/xlsx/sheets", {
+          method: "POST",
+          body: this._formData("")
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error((data && data.error) || "Could not read the workbook.");
+        }
+        this.xlsxSheets = data.sheets || [];
+        if (this.xlsxSheets.length === 1) {
+          // One sheet — no need to ask, but still show it as a hint.
+          this.xlsxSheet = this.xlsxSheets[0].name;
+        } else if (this.xlsxSheets.length === 0) {
+          this.error = "The workbook appears to be empty.";
+        }
+      } catch (error) {
+        this.error = error.message || "Could not read the workbook.";
+        this.xlsxSheets = [];
+        this.xlsxSheet = "";
+        this.file = null;
+      } finally {
+        this.inspecting = false;
+      }
+    },
+
+    async generate() {
+      this.busy = true;
+      this.error = "";
+      this.result = null;
+
+      try {
+        if (this.source === "xlsx") {
+          if (!this.file) throw new Error("Choose an Excel workbook first.");
+          if (this.inspecting) {
+            throw new Error("The workbook is still being read — wait a moment and try again.");
+          }
+          if (this.xlsxSheets.length > 1 && !this.xlsxSheet) {
+            throw new Error("Select a sheet from the workbook to generate CLI from.");
+          }
+          if (this.xlsxSheets.length === 0) {
+            throw new Error("The workbook could not be read — choose another file.");
+          }
+
+          const response = await fetch("/api/quick/cli-xlsx", {
+            method: "POST",
+            body: this._formData(this.xlsxSheet)
+          });
+          const data = await response.json().catch(() => null);
+          if (!response.ok) {
+            throw new Error((data && data.error) || (data && data.message) || "Workbook to CLI failed.");
+          }
+          this.result = data;
+        } else {
+          const data = await api("/api/quick/cli", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ vendor: this.vendor, csv: this.csv })
+          });
+          this.result = data;
+        }
+      } catch (error) {
+        this.error = error.message || "CSV to CLI failed.";
+      } finally {
+        this.busy = false;
+      }
+    },
+
+    download() {
+      if (!this.result || !this.result.text) return;
+      const blob = new Blob([this.result.text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = this.result.filename || "cli.txt";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  };
+}
+
+
+// Excel template generation: two .xlsx files, vendor specific.
+function quickTemplates(vendorChoices, objectTypes, zones) {
+  const SHEET_ORDER = ["interface", "zone", "address", "address_group", "service", "service_group", "rule", "route", "ipsec_tunnel"];
+  const sheetNames = {
+    address: "Addresses",
+    address_group: "Address Groups",
+    service: "Services",
+    service_group: "Service Groups",
+    rule: "Rules",
+    route: "Routes",
+    zone: "Zones",
+    interface: "Interfaces",
+    ipsec_tunnel: "IPsec Tunnels"
+  };
+
+  return {
+    vendorChoices: vendorChoices || [],
+    vendor: (vendorChoices && vendorChoices[0] && vendorChoices[0].id) || "paloalto",
+    objectTypes: objectTypes || [],
+    zones: zones || [],
+    selectedTypes: (objectTypes || []).slice(), // default: all selected
+    error: "",
+    busy: null, // "objects" | "interfaces_zones" | null
+
+    orderedTypes() {
+      const rank = new Map(SHEET_ORDER.map((t, index) => [t, index]));
+      return (this.objectTypes || []).slice().sort((a, b) => (rank.get(a) ?? 99) - (rank.get(b) ?? 99));
+    },
+
+    sheetName(type) {
+      return sheetNames[type] || type;
+    },
+
+    toggleType(type) {
+      const index = this.selectedTypes.indexOf(type);
+      if (index > -1) {
+        this.selectedTypes.splice(index, 1);
+      } else {
+        this.selectedTypes.push(type);
+      }
+    },
+
+    selectAll() {
+      this.selectedTypes = this.objectTypes.slice();
+    },
+
+    filenameFromResponse(response, kind) {
+      const header = response.headers.get("Content-Disposition") || "";
+      const match = header.match(/filename="?([^";]+)"?/);
+      if (match) return match[1];
+      const suffix = kind === "objects" ? "_object_templates.xlsx" : "_interfaces_zones_template.xlsx";
+      return `${this.vendor}${suffix}`;
+    },
+
+    async generate(kind) {
+      if (this.busy) return;
+      this.error = "";
+
+      if (kind === "objects" && this.selectedTypes.length === 0) {
+        this.error = "No object type is selected — pick at least one object type to generate File 1.";
+        return;
+      }
+
+      this.busy = kind;
+
+      try {
+        const body = { vendor: this.vendor, kind };
+        if (kind === "objects") body.types = this.selectedTypes;
+        if (kind === "interfaces_zones") body.zones = this.zones;
+
+        const response = await fetch("/api/quick/templates", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+
+        if (!response.ok) {
+          let message = "Template generation failed.";
+          try {
+            const data = await response.json();
+            message = data.error || message;
+          } catch (_) { /* not JSON */ }
+          throw new Error(message);
+        }
+
+        const blob = await response.blob();
+        const filename = this.filenameFromResponse(response, kind);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+        window.nxoNotify(`Downloaded ${filename}`, "success");
+      } catch (error) {
+        this.error = error.message || "Template generation failed.";
+      } finally {
+        this.busy = null;
+      }
+    }
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Firewall audit — live backend (RSS / JSON security feed aggregator,
+// app/feeds.py). The feeds are consulted (a) at page load by quickFeeds()
+// (1 h window) and (b) when clicking "Audit firewall" (15 min window,
+// "Refresh now" above the feed table forces a full re-fetch). The result is
+// the list of known critical vulnerabilities for the selected firewall — or
+// a manual vendor + firmware version check — each with a verdict
+// (vulnerable / may-be-affected / patched / review / info), its severity,
+// the CVEs and the source feed.
+// ---------------------------------------------------------------------------
+
+// Feed table status (catalog server-rendered, statuses live).
+function quickFeeds() {
+  return {
+    loading: true,
+    error: "",
+    fetchedAt: "",
+    ageSeconds: null,
+    feeds: [],
+
+    async load(force) {
+      this.loading = true;
+      this.error = "";
+
+      try {
+        const response = await fetch("/api/quick/feeds" + (force ? "?refresh=1" : ""));
+        const data = await response.json().catch(() => null);
+        if (!response.ok) throw new Error((data && data.error) || "Feeds consultation failed.");
+        this.feeds = data.feeds || [];
+        this.fetchedAt = data.fetched_at || "";
+        this.ageSeconds = data.age_seconds;
+      } catch (err) {
+        this.error = err.message || "Feeds consultation failed.";
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    timeUtc(iso) {
+      if (!iso) return "";
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return iso;
+      return date.toISOString().replace("T", " ").slice(0, 16) + " UTC";
+    },
+
+    ageLabel() {
+      if (this.ageSeconds === null || this.ageSeconds === undefined) return "";
+      const age = Number(this.ageSeconds);
+      if (age < 90) return "moments ago";
+      if (age < 3600) return `${Math.round(age / 60)} min ago`;
+      return `${Math.round(age / 3600)} h ago`;
+    }
+  };
+}
+
+function quickAudit(firewalls, vendorChoices, vendorFirmware) {
+  return {
+    firewalls: firewalls || [],
+    vendorChoices: vendorChoices || [],
+    // Supported firmware lines per vendor — hardcoded in the vendor-specific
+    // py files (app/vendors/fortinet.py / paloalto.py), sent by the server.
+    vendorFirmware: vendorFirmware && typeof vendorFirmware === "object" ? vendorFirmware : {},
+    fwId: firewalls && firewalls[0] ? firewalls[0].id : "",
+    manualVendor: (vendorChoices && vendorChoices[0] ? vendorChoices[0].id : "fortinet"),
+    firmware: "",
+    firmwareListOpen: false,
+    firmwareHighlight: -1,
+    cves: "",
+    severities: ["critical", "high", "medium", "low", "info"],
+    severity: "all", // severity filter: "all" | critical | high | medium | low | info
+    hidePatched: true,
+    busy: false,
+    result: null,
+    error: "",
+    // Per-item "Generate report" — the report content form (one-page A4 PDF)
+    reportFor: null,
+    reportSections: { facts: true, description: true, releases: true, remediation: true, details: true },
+    reportBusy: false,
+    reportError: "",
+
+    isManual() {
+      return !this.fwId || this.fwId === "";
+    },
+
+    currentFw() {
+      return this.firewalls.find((fw) => fw.id === this.fwId) || null;
+    },
+
+    onSeverityChange() {
+      // The severity filter re-runs the audit with the new selection when
+      // a result is shown (the feeds are cached — this is cheap).
+      this.result = null;
+      this.error = "";
+      if (this.hasAudited) this.runAudit();
+    },
+
+    hasAudited: false,
+
+    onFwChange() {
+      // The selected firewall's recorded firmware version pre-fills the
+      // editable field ("check with firmware version").
+      const fw = this.currentFw();
+      this.firmware = fw && fw.firmware_version ? fw.firmware_version : "";
+      this.result = null;
+      this.error = "";
+      this.closeFirmwareList();
+    },
+
+    onVendorChange() {
+      // Manual vendor change: the supported lines of the firmware field
+      // switch — re-check the written value (it may no longer be supported).
+      this.result = null;
+      this.error = "";
+      this.closeFirmwareList();
+    },
+
+    // Vendor of the audit target (the firewall's, or the manual one) —
+    // scopes the supported-firmware list of the firmware field.
+    auditVendor() {
+      const fw = this.currentFw();
+      return this.isManual() ? this.manualVendor : (fw ? fw.vendor : "");
+    },
+
+    firmwareLines() {
+      return this.vendorFirmware[this.auditVendor()] || [];
+    },
+
+    // The supported lines of the audit vendor, filtered by the field content
+    // (search-as-you-type, like the firewall forms' "Model" field).
+    firmwareOptions() {
+      const query = (this.firmware || "").trim().toLowerCase();
+      return query
+        ? this.firmwareLines().filter((v) => v.toLowerCase().includes(query))
+        : this.firmwareLines();
+    },
+
+    openFirmwareList() {
+      this.firmwareListOpen = true;
+      this.firmwareHighlight = -1;
+    },
+
+    closeFirmwareList() {
+      this.firmwareListOpen = false;
+      this.firmwareHighlight = -1;
+    },
+
+    moveFirmwareHighlight(delta) {
+      const options = this.firmwareOptions();
+      if (!options.length) {
+        this.firmwareHighlight = -1;
+        return;
+      }
+      this.firmwareHighlight = (this.firmwareHighlight + delta + options.length) % options.length;
+    },
+
+    selectHighlightedFirmware() {
+      const options = this.firmwareOptions();
+      if (this.firmwareHighlight >= 0 && this.firmwareHighlight < options.length) {
+        this.selectFirmware(options[this.firmwareHighlight]);
+      }
+    },
+
+    selectFirmware(value) {
+      this.firmware = value;
+      this.closeFirmwareList();
+    },
+
+    // The supported-list line of the written value ("7.4.14" -> "7.4.x").
+    firmwareLineOf(value) {
+      const parts = (value || "").trim().split(/[.-]/);
+      const major = parts[0] || "";
+      const minor = (parts[1] || "").trim();
+      if (!/^\d{1,2}$/.test(major) || !/^\d{1,2}$/.test(minor)) return "";
+      return major + "." + minor + ".x";
+    },
+
+    // The field's check: the written value must be in the audit vendor's
+    // supported list (empty stays allowed — the audit falls back to the
+    // no-version verdicts). Returns the error message ("" when OK).
+    firmwareError() {
+      const value = (this.firmware || "").trim();
+      if (!value) return "";
+      const lines = this.firmwareLines();
+      const line = this.firmwareLineOf(value);
+      if (!line) {
+        return `Firmware version '${value}' is not a major.minor version (e.g. 7.4.14). Supported ${this.auditVendor()} lines: ${lines.join(", ")}.`;
+      }
+      if (!lines.includes(line)) {
+        return `Firmware version '${value}' (line ${line}) is not in the supported ${this.auditVendor()} list. Supported lines: ${lines.join(", ")}.`;
+      }
+      return "";
+    },
+
+    auditTarget() {
+      const fw = this.currentFw();
+      const label = this.isManual()
+        ? ((this.vendorChoices.find((v) => v.id === this.manualVendor) || {}).label || this.manualVendor)
+        : (fw ? fw.name : "Firewall");
+      const vendor = this.isManual() ? this.manualVendor : (fw ? fw.vendor : "");
+      const version = this.firmware.trim()
+        ? "firmware " + this.firmware.trim()
+        : fw && fw.firmware_version
+          ? "firmware " + fw.firmware_version
+          : "no firmware version";
+      return `${label} — ${vendor}, ${version}`;
+    },
+
+    async runAudit() {
+      if (this.isManual() && !this.manualVendor) {
+        this.error = "Select a firewall (or choose a vendor for the manual check).";
+        return;
+      }
+      const firmwareError = this.firmwareError();
+      if (firmwareError) {
+        this.error = firmwareError;
+        return;
+      }
+      this.busy = true;
+      this.error = "";
+
+      try {
+        const body = {
+          vendor: this.isManual() ? this.manualVendor : null,
+          firmware_version: this.firmware.trim() || null,
+          cves: this.cves.split(/\s+/).map((c) => c.trim().toUpperCase()).filter(Boolean),
+          severities: this.severity === "all" ? null : [this.severity],
+          critical_only: false,
+          hide_patched: this.hidePatched
+        };
+        if (!this.isManual()) body.firewall_id = this.fwId;
+
+        const response = await fetch("/api/quick/audit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) throw new Error((data && data.error) || "The audit failed.");
+        this.result = data;
+        this.hasAudited = true;
+
+        const count = data.counts.total;
+        window.nxoNotify(`Audit done — ${count} known vulnerabilit${count === 1 ? "y" : "ies"}.`, "success", 4000);
+      } catch (err) {
+        this.error = err.message || "The audit failed.";
+      } finally {
+        this.busy = false;
+      }
+    },
+
+    severityClass(severity) {
+      return (
+        {
+          critical: "badge badge-danger",
+          high: "badge badge-warning",
+          medium: "badge badge-info",
+          low: "badge badge-muted",
+          info: "badge badge-muted"
+        }[severity] || "badge badge-muted"
+      );
+    },
+
+    verdictOf(item) {
+      if (item.verdict === "vulnerable") return { label: "VULNERABLE", cls: "badge badge-danger" };
+      if (item.verdict === "may_be_affected") return { label: "MAY BE AFFECTED", cls: "badge badge-warning" };
+      if (item.verdict === "review") return { label: "REVIEW", cls: "badge badge-info" };
+      if (item.verdict === "patched") return { label: "PATCHED", cls: "badge badge-success" };
+      return { label: "INFO", cls: "badge badge-muted" };
+    },
+
+    timeUtc(iso) {
+      if (!iso) return "";
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return iso;
+      return date.toISOString().replace("T", " ").slice(0, 16) + " UTC";
+    },
+
+    // ---- Per-item "Generate report" (one-page A4 PDF) --------------------
+    // The form shown on the clicked item carries the report content ONLY
+    // (which sections the one-page A4 PDF contains) — the CVE comes from
+    // the item itself.
+
+    reportKey(item) {
+      return `${item.id}·${item.source}`;
+    },
+
+    openReportForm(item) {
+      this.reportFor = this.reportKey(item);
+      this.reportSections = { facts: true, description: true, releases: true, remediation: true, details: true };
+      this.reportBusy = false;
+      this.reportError = "";
+    },
+
+    closeReportForm() {
+      this.reportFor = null;
+      this.reportBusy = false;
+      this.reportError = "";
+    },
+
+    includedSections() {
+      return ["facts", "description", "releases", "remediation", "details"].filter((k) => this.reportSections[k]);
+    },
+
+    async generateReport(item) {
+      const sections = this.includedSections();
+      if (sections.length === 0) {
+        this.reportError = "Select at least one section to include in the report.";
+        return;
+      }
+      this.reportBusy = true;
+      this.reportError = "";
+
+      const body = {
+        vendor: this.auditVendor(),
+        firmware_version: this.firmware.trim() || null,
+        sections: sections,
+        item: item
+      };
+
+      try {
+        const response = await fetch("/api/quick/reports/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) throw new Error((data && data.error) || "Report generation failed.");
+
+        // The "Generated reports" section (the page-level auditReports()
+        // scope) prepends the new row on this window event.
+        window.dispatchEvent(new CustomEvent("nxo:report-added", { detail: data }));
+        window.nxoNotify("Report generated — opening the one-page A4 PDF.", "success", 4000);
+        window.open(data.url, "_blank");
+        this.closeReportForm();
+      } catch (err) {
+        this.reportError = err.message || "Report generation failed.";
+      } finally {
+        this.reportBusy = false;
+      }
+    }
+  };
+}
+
+
+// ---------------------------------------------------------------------------
+// Generated reports — the page-level state of the Audit Firewall page.
+// Keeps the "N generated" counter live and prepends a row to the "Generated
+// reports" table after each generation: the per-item "Generate report"
+// action of quickAudit() dispatches "nxo:report-added" on window with the
+// stored record (the server-rendered rows of the table keep working for
+// the records stored before this page load — legacy /report HTML URLs
+// included).
+// ---------------------------------------------------------------------------
+
+function auditReports(initialTotal) {
+  return {
+    reportsTotal: initialTotal || 0,
+    _onReportAdded: null,
+
+    init() {
+      this._onReportAdded = (event) => {
+        const record = (event && event.detail) || {};
+        if (!record.url) return;
+        const tbody = document.getElementById("generated-reports-rows");
+        if (tbody) tbody.insertAdjacentHTML("afterbegin", this.reportRow(record));
+        const empty = document.getElementById("generated-reports-empty");
+        if (empty) empty.remove();
+        this.reportsTotal += 1;
+      };
+      window.addEventListener("nxo:report-added", this._onReportAdded);
+    },
+
+    destroy() {
+      if (this._onReportAdded) window.removeEventListener("nxo:report-added", this._onReportAdded);
+    },
+
+    // One table row (same structure as the server-rendered rows).
+    reportRow(record) {
+      const esc = (value) =>
+        String(value === null || value === undefined ? "" : value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      const when = String(record.created_at || "").replace("T", " ").slice(0, 16);
+      const scope =
+        record.mode === "cve"
+          ? esc((record.cves || []).join(", ")) + (record.vendor ? " · " + esc(record.vendor) : " · all vendors")
+          : esc(record.vendor || "") +
+            (record.firmware ? " · " + esc(record.firmware) : "") +
+            ((record.severities || []).length ? " · " + esc(record.severities.join(", ")) : "");
+      const actions =
+        '<a class="btn btn-secondary btn-xs" href="' + esc(record.url) + '" target="_blank" rel="noopener">Open</a>' +
+        (record.filename
+          ? ' <a class="btn btn-ghost btn-xs" href="' + esc(record.url) + '/download" download>Download</a>'
+          : "");
+      return (
+        '<tr class="table-row">' +
+        '<td class="table-cell" style="white-space: nowrap; font-family: \'JetBrains Mono\', monospace; font-size: 0.75rem;">' + when + "</td>" +
+        '<td class="table-cell" style="font-weight: 500;">' + esc(record.title) + "</td>" +
+        '<td class="table-cell" style="font-size: 0.8125rem; color: var(--color-ink-muted);">' + scope + "</td>" +
+        '<td class="table-cell" style="font-size: 0.8125rem; color: var(--color-ink-muted);">' + esc((record.sections || []).join(", ")) + "</td>" +
+        '<td class="table-cell"><span class="badge badge-primary">' + esc(record.item_count) + "</span></td>" +
+        '<td class="table-cell" style="text-align: right; white-space: nowrap;">' + actions + "</td>" +
+        "</tr>"
+      );
     }
   };
 }

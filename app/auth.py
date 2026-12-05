@@ -20,7 +20,7 @@ Session-based user/password authentication:
   when the variable is not set, a random password printed to the server
   console once.
 - ``/api/users`` manages the accounts (add, list, reset password,
-  enable/disable, delete) — the dashboard's Users section.
+  enable/disable, delete) — the Users page (/users).
 """
 
 import logging
@@ -239,7 +239,7 @@ def me():
 
 
 # ---------------------------------------------------------------------------
-# User management API (dashboard → Users section)
+# User management API (/users page + navbar dropdown)
 # ---------------------------------------------------------------------------
 
 users_bp = Blueprint("users", __name__, url_prefix="/api/users")
@@ -437,7 +437,7 @@ def ensure_admin_user():
 
     Password: ``SWISSKNIFE_ADMIN_PASS`` when set, otherwise a random
     password that is printed to the console **once** (it is stored hashed,
-    so it cannot be shown again — change it from the dashboard's Users
+    so it cannot be shown again — change it from the Converter page's Users
     section).
     """
     if User.query.count() > 0:
@@ -464,7 +464,7 @@ def ensure_admin_user():
             f"[NXO Swiss Knife] User database was empty — created the initial "
             f"account '{username}'. Its password is: {password}\n"
             f"[NXO Swiss Knife] It is stored hashed and will not be shown again. "
-            f"Change it from the dashboard (Users section) — or set "
+            f"Change it from the Users page (navbar dropdown) — or set "
             f"SWISSKNIFE_ADMIN_PASS for a known password."
         )
         logger.warning(message)

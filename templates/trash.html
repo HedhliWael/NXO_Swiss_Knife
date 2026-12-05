@@ -9,11 +9,11 @@
         <div class="page-hero-row">
             <div>
                 <a
-                    href="{% if project_id %}{{ url_for('views.project_detail', project_id=project.id) }}{% else %}{{ url_for('views.dashboard') }}{% endif %}"
+                    href="{% if project_id %}{{ url_for('views.project_detail', project_id=project.id) }}{% else %}{{ url_for('views.converter') }}{% endif %}"
                     class="link"
                     style="font-size: 0.8125rem;"
                 >
-                    ← {% if project_id %}{{ project.name }}{% else %}Dashboard{% endif %}
+                    ← {% if project_id %}{{ project.name }}{% else %}Converter{% endif %}
                 </a>
                 <h1 class="page-hero-title">Trash{% if project_id %} — {{ project.name }}{% endif %}</h1>
                 <p class="page-hero-sub">
@@ -38,7 +38,7 @@
         {% endif %}
     {% endwith %}
 
-    <!-- Trash bin: projects + firewalls on the dashboard; the project's objects on the project trash can -->
+    <!-- Trash bin: projects + firewalls on the Converter; the project's objects on the project trash can -->
     <div x-data='trashBin({{ project_id if project_id else "null" }})' x-init="init()">
         <div x-show="error" class="flash flash-error" style="margin-top: 2rem;" x-text="error"></div>
 

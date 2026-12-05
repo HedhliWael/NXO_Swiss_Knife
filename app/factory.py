@@ -433,6 +433,77 @@ def _ensure_config_objects_import_id():
         raw.close()
 
 
+def _ensure_firewalls_firmware_version():
+    """One-off migration for existing SQLite databases.
+
+    ``firewalls.firmware_version`` stores the firmware version reported by
+    the admin (FortiOS / PAN-OS…); the Audit firewall compares the version
+    ranges found in the security feeds against it. Nullable column — no
+    rebuild needed, a plain ALTER TABLE ADD COLUMN is enough.
+    """
+    raw = db.engine.raw_connection()
+    try:
+        cursor = raw.cursor()
+        cursor.execute("PRAGMA table_info(firewalls)")
+        columns = {name for _, name, _, _, _, _ in cursor.fetchall()}
+    finally:
+        raw.close()
+
+    if not columns or "firmware_version" in columns:
+        return
+
+    raw = db.engine.raw_connection()
+    try:
+        cursor = raw.cursor()
+        cursor.execute("ALTER TABLE firewalls ADD COLUMN firmware_version VARCHAR(64)")
+        raw.commit()
+    except Exception:
+        try:
+            raw.rollback()
+        except Exception:
+            pass
+        raise
+    finally:
+        raw.close()
+
+
+def _ensure_generated_reports_file_columns():
+    """One-off migration for existing SQLite databases.
+
+    ``generated_reports.filename`` / ``generated_reports.file_path`` store the
+    generated one-page A4 PDF of the per-item "Generate report" action (the
+    file in ``instance/reports/``). Nullable columns — no rebuild needed, a
+    plain ALTER TABLE ADD COLUMN is enough for each missing column.
+    """
+    raw = db.engine.raw_connection()
+    try:
+        cursor = raw.cursor()
+        cursor.execute("PRAGMA table_info(generated_reports)")
+        columns = {name for _, name, _, _, _, _ in cursor.fetchall()}
+    finally:
+        raw.close()
+
+    if not columns:
+        return  # the table does not exist yet — create_all() handles it
+
+    raw = db.engine.raw_connection()
+    try:
+        cursor = raw.cursor()
+        if "filename" not in columns:
+            cursor.execute("ALTER TABLE generated_reports ADD COLUMN filename VARCHAR(255)")
+        if "file_path" not in columns:
+            cursor.execute("ALTER TABLE generated_reports ADD COLUMN file_path VARCHAR(1024)")
+        raw.commit()
+    except Exception:
+        try:
+            raw.rollback()
+        except Exception:
+            pass
+        raise
+    finally:
+        raw.close()
+
+
 def create_app():
     app = Flask(__name__, template_folder="../templates", static_folder="../static")
 
@@ -468,6 +539,7 @@ def create_app():
     db.init_app(app)
 
     from .api.routes import api_bp
+    from .api.quick import quick_bp
     from .views import views_bp
 
     # Models are registered in the metadata when they are imported above,
@@ -482,10 +554,13 @@ def create_app():
         _ensure_config_objects_export_included()
         _ensure_project_firewall_soft_delete_columns()
         _ensure_trash_multi_type()
+        _ensure_firewalls_firmware_version()
+        _ensure_generated_reports_file_columns()
         # First start: create the initial admin account (separate users db).
         ensure_admin_user()
 
     app.register_blueprint(api_bp)
+    app.register_blueprint(quick_bp)
     app.register_blueprint(views_bp)
     # Auth blueprints (/login, /logout, /api/auth, /api/users) + the
     # before_app_request guard that protects every other route.

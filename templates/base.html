@@ -51,15 +51,18 @@
         :root {
             --color-surface: #ffffff;
             --color-surface-raised: #ffffff;
-            --color-surface-sunken: #f5f7fa;
-            --color-ink: #1a1f2e;
-            --color-ink-muted: #5a6578;
-            --color-ink-faint: #8b95a5;
+            --color-surface-sunken: #edf3fc;
+            --color-ink: #17203a;
+            --color-ink-muted: #4e5c78;
+            --color-ink-faint: #7e8ba6;
             --color-accent: #1d4ed8;
-            --color-accent-hover: #1741a8;
-            --color-accent-light: #e8effc;
-            --color-border: #e0e4ea;
-            --color-border-strong: #c5ccd6;
+            --color-accent-hover: #1e40af;
+            --color-accent-light: #e3edfd;
+            --color-accent-soft: #f0f6ff;
+            --color-border: #d9e2f1;
+            --color-border-strong: #b6c6e3;
+            --gradient-brand: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+            --glow-accent: 0 4px 16px -2px rgb(37 99 235 / 0.4);
             --radius-sm: 4px;
             --radius-md: 8px;
             --radius-lg: 12px;
@@ -75,7 +78,13 @@
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
             font-size: 15px;
             line-height: 1.65;
-            background: var(--color-surface);
+            /* Blue-forward canvas: two soft fixed radial glows over a pale
+               blue wash — the company colour carries the whole page. */
+            background:
+                radial-gradient(1100px 520px at 88% -10%, rgb(59 130 246 / 0.13), transparent 60%),
+                radial-gradient(900px 520px at -12% 22%, rgb(37 99 235 / 0.09), transparent 55%),
+                linear-gradient(180deg, #f7faff 0%, #eff5fd 100%);
+            background-attachment: fixed;
             color: var(--color-ink);
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
@@ -88,7 +97,14 @@
         /* ── Page hero ─────────────────────────────────────────────── */
         .page-hero { padding: 2.5rem 0 0; }
         .page-hero-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; }
-        .page-hero-title { font-size: 2.625rem; font-weight: 700; letter-spacing: -0.025em; line-height: 1.12; color: var(--color-ink); margin: 0; }
+        .page-hero-title {
+            font-size: 2.625rem; font-weight: 700; letter-spacing: -0.025em; line-height: 1.12;
+            /* Ink→navy→brand-blue gradient text — the page signature */
+            background: linear-gradient(115deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%);
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent; color: transparent;
+            margin: 0;
+        }
         .page-hero-sub { font-size: 1.0625rem; color: var(--color-ink-muted); margin-top: 0.625rem; line-height: 1.6; max-width: 46rem; }
 
         /* ── Section system: distinguishable bands, equal edges ────── */
@@ -106,7 +122,7 @@
         .section-head-main { display: flex; flex-direction: column; align-items: flex-start; gap: 0.125rem; min-width: 0; }
         .section-kicker {
             font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.09em;
-            text-transform: uppercase; color: var(--color-ink-faint);
+            text-transform: uppercase; color: var(--color-accent); opacity: 0.8;
         }
         .section-title { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; color: var(--color-ink); margin: 0.125rem 0 0; }
         .section-sub { font-size: 0.875rem; color: var(--color-ink-muted); margin-top: 0.25rem; }
@@ -125,9 +141,14 @@
         /* Navigation */
         .site-header {
             position: sticky; top: 0; z-index: 50;
-            background: rgb(255 255 255 / 0.98);
+            background: rgb(255 255 255 / 0.86);
             border-bottom: 1px solid var(--color-border);
-            backdrop-filter: blur(8px);
+            backdrop-filter: blur(10px);
+        }
+        /* Signature brand line under the navbar — light→deep→light blue */
+        .site-header::after {
+            content: ""; display: block; height: 2px;
+            background: linear-gradient(90deg, #93c5fd, #1d4ed8 30%, #1e3a8a 55%, #3b82f6 80%, #93c5fd);
         }
         .nav-link {
             display: inline-flex; align-items: center; gap: 0.5rem;
@@ -137,8 +158,65 @@
             transition: color var(--motion-duration) var(--motion-ease),
                         background var(--motion-duration) var(--motion-ease);
         }
-        .nav-link:hover { color: var(--color-ink); background: var(--color-surface-sunken); }
-        .nav-link.active { color: var(--color-accent); background: var(--color-accent-light); }
+        .nav-link:hover { color: var(--color-accent); background: var(--color-accent-soft); }
+        .nav-link.active { color: #ffffff; background: var(--gradient-brand); box-shadow: 0 2px 10px -1px rgb(37 99 235 / 0.45); }
+
+        /* User menu (top navbar) — the user-management dropdown on the
+           signed-in user chip. UX rules applied (UI-UX-Design skill):
+           - click/tap is the ONLY open trigger (no hover behaviour, on
+             purpose — userMenu in app.js): a second click, an outside click
+             or Escape closes it,
+           - the visibility toggle also removes the closed panel from the tab
+             order (hidden children stay unreachable for keyboard users),
+           - 150ms opacity/transform transition, disabled for reduced motion,
+           - 44px touch targets on coarse-pointer / small screens,
+           - the trigger doubles as the active-state anchor on /users. */
+        .user-menu { position: relative; }
+        .user-menu-trigger { border: 0; background: none; font: inherit; cursor: pointer; }
+        .user-menu-trigger.is-open { color: var(--color-accent); background: var(--color-accent-light); }
+        .user-menu-chevron { transition: transform var(--motion-duration) var(--motion-ease); flex-shrink: 0; }
+        .user-menu-trigger.is-open .user-menu-chevron { transform: rotate(180deg); }
+        .user-menu-panel {
+            position: absolute; right: 0; top: calc(100% + 0.375rem);
+            min-width: 17.5rem; max-width: calc(100vw - 1.5rem); max-height: 26rem;
+            overflow-y: auto; z-index: 80;
+            padding: 0.375rem; display: flex; flex-direction: column; gap: 0.125rem;
+            background: var(--color-surface-raised); border: 1px solid var(--color-border);
+            border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+            visibility: hidden; opacity: 0; transform: translateY(-4px);
+            pointer-events: none;
+            transition: opacity var(--motion-duration) var(--motion-ease),
+                        transform var(--motion-duration) var(--motion-ease),
+                        visibility 0s linear var(--motion-duration);
+        }
+        .user-menu-panel.is-open {
+            visibility: visible; opacity: 1; transform: none; pointer-events: auto;
+            transition: opacity var(--motion-duration) var(--motion-ease),
+                        transform var(--motion-duration) var(--motion-ease);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .user-menu-panel, .user-menu-chevron { transition: none; }
+        }
+        @media (pointer: coarse), (max-width: 768px) {
+            .user-menu-trigger { min-height: 44px; }
+            .user-menu-item { min-height: 44px; }
+            .user-menu-panel { width: min(20rem, calc(100vw - 1.5rem)); }
+        }
+        .user-menu-head {
+            margin: 0; padding: 0.5rem 0.625rem 0.375rem;
+            font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.07em;
+            text-transform: uppercase; color: var(--color-ink-faint);
+        }
+        .user-menu-item {
+            display: flex; align-items: center; gap: 0.5rem; width: 100%;
+            padding: 0.45rem 0.625rem; border: 0; border-radius: var(--radius-sm);
+            background: none; font-family: inherit; font-size: 0.8125rem; color: var(--color-ink);
+            text-decoration: none; text-align: left; cursor: pointer;
+            transition: background var(--motion-duration) var(--motion-ease);
+        }
+        .user-menu-item:hover { background: var(--color-accent-soft); }
+        .user-menu-item.active { color: var(--color-accent); background: var(--color-accent-light); }
+        .user-menu-divider { height: 1px; background: var(--color-border); margin: 0.25rem 0; }
 
         /* Cards with hover lift — more distinguishable from background */
         .card {
@@ -151,7 +229,7 @@
                         border-color var(--motion-duration) var(--motion-ease);
         }
         .card:hover {
-            box-shadow: 0 4px 12px 0 rgb(0 0 0 / 0.1), 0 2px 4px 0 rgb(0 0 0 / 0.06);
+            box-shadow: 0 10px 28px -6px rgb(37 99 235 / 0.22), 0 3px 8px 0 rgb(15 23 42 / 0.06);
             transform: translateY(-2px);
             border-color: var(--color-accent);
         }
@@ -167,17 +245,17 @@
         }
         .btn:active { transform: scale(0.98); }
         .btn-primary {
-            background: var(--color-accent); color: white; border-color: var(--color-accent);
+            background: var(--gradient-brand); color: white; border-color: transparent;
         }
         .btn-primary:hover {
-            background: var(--color-accent-hover); border-color: var(--color-accent-hover);
-            box-shadow: 0 2px 4px -1px rgb(37 99 235 / 0.3);
+            background: linear-gradient(135deg, #1d4ed8 0%, #172554 100%);
+            box-shadow: var(--glow-accent);
         }
         .btn-secondary {
             background: var(--color-surface-raised); color: var(--color-ink);
             border-color: var(--color-border);
         }
-        .btn-secondary:hover { border-color: var(--color-border-strong); background: var(--color-surface-sunken); }
+        .btn-secondary:hover { border-color: #93b4f0; background: var(--color-accent-soft); color: var(--color-accent); }
         .btn-ghost { background: transparent; color: var(--color-ink-muted); padding: 0.5rem 0.5rem; }
         .btn-ghost:hover { color: var(--color-ink); background: var(--color-surface-sunken); }
         .btn-danger { color: #dc2626; background: transparent; }
@@ -226,19 +304,38 @@
             background: var(--color-surface-raised); color: var(--color-ink);
             transition: border-color var(--motion-duration), box-shadow var(--motion-duration);
         }
-        .input:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px rgb(37 99 235 / 0.1); }
+        .input:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px rgb(37 99 235 / 0.16); }
         .input-label { display: block; font-size: 0.8125rem; font-weight: 500; color: var(--color-ink); margin-bottom: 0.375rem; }
+
+        /* Searchable "Model" field (firewall wizard / edit modal): the input
+           keeps its .input styling; the supported-models dropdown appears
+           below it while the field is focused and filters as you type. */
+        .model-field { position: relative; }
+        .model-dropdown {
+            position: absolute; top: 100%; left: 0; right: 0; z-index: 30;
+            margin-top: 0.25rem; max-height: 14rem; overflow-y: auto;
+            background: var(--color-surface-raised); color: var(--color-ink);
+            border: 1px solid var(--color-border); border-radius: var(--radius-md);
+            box-shadow: 0 8px 24px rgb(15 23 42 / 0.12);
+            list-style: none; padding: 0.25rem 0;
+        }
+        .model-dropdown li {
+            padding: 0.375rem 0.75rem; font-size: 0.875rem; cursor: pointer;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .model-dropdown li:hover, .model-dropdown li.is-highlighted { background: var(--color-surface-sunken); }
+        .model-dropdown li.model-dropdown-empty { color: var(--color-ink-muted); cursor: default; }
 
         /* Tables */
         .table-container { overflow-x: auto; border-radius: var(--radius-lg); }
         table { width: 100%; border-collapse: separate; border-spacing: 0; }
         .table-header {
-            background: var(--color-surface-sunken); font-size: 0.75rem; font-weight: 600;
-            text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-ink-muted);
+            background: linear-gradient(180deg, #f0f6ff, #e7effc); font-size: 0.75rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.05em; color: #1e40af;
         }
         .table-header th { padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid var(--color-border); }
         .table-row { border-bottom: 1px solid var(--color-border); transition: background var(--motion-duration); }
-        .table-row:hover { background: var(--color-surface-sunken); }
+        .table-row:hover { background: var(--color-accent-soft); }
         /* Trash state (object list): greyed-out row for deleted objects */
         .table-row-deleted { opacity: 0.55; }
         .table-row-deleted:hover { opacity: 0.85; background: var(--color-surface-sunken); }
@@ -247,10 +344,10 @@
 
         /* Empty state */
         .empty-state {
-            text-align: center; padding: 3rem 2rem; border: 2px dashed var(--color-border);
-            border-radius: var(--radius-lg); background: var(--color-surface);
+            text-align: center; padding: 3rem 2rem; border: 2px dashed #b6c6e3;
+            border-radius: var(--radius-lg); background: var(--color-accent-soft);
         }
-        .empty-state-icon { font-size: 2rem; color: var(--color-ink-faint); margin-bottom: 1rem; }
+        .empty-state-icon { font-size: 2rem; color: #93c5fd; margin-bottom: 1rem; }
         .empty-state-text { color: var(--color-ink-muted); font-size: 0.875rem; }
 
         /* Loading spinner */
@@ -263,7 +360,22 @@
 
         /* Progress bar */
         .progress-bar { height: 0.5rem; background: var(--color-surface-sunken); border-radius: 9999px; overflow: hidden; }
-        .progress-fill { height: 100%; background: var(--color-accent); border-radius: 9999px; transition: width 300ms var(--motion-ease); }
+        .progress-fill {
+            height: 100%; background: linear-gradient(90deg, #3b82f6, #1d4ed8);
+            border-radius: 9999px; transition: width 300ms var(--motion-ease);
+            position: relative; overflow: hidden;
+        }
+        /* Soft light sweep along the fill — a quiet "live" cue */
+        .progress-fill::after {
+            content: ""; position: absolute; inset: 0;
+            background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
+            transform: translateX(-100%);
+            animation: fillShimmer 2.4s var(--motion-ease) infinite;
+        }
+        @keyframes fillShimmer { to { transform: translateX(100%); } }
+        @media (prefers-reduced-motion: reduce) {
+            .progress-fill::after { animation: none; }
+        }
         .progress-fill-success { background: #059669; }
         .progress-fill-error { background: #dc2626; }
 
@@ -343,7 +455,7 @@
         .modal-overlay {
             position: fixed; inset: 0; z-index: 100; display: flex;
             align-items: center; justify-content: center;
-            background: rgb(15 23 42 / 0.5); backdrop-filter: blur(4px); padding: 1.5rem;
+            background: rgb(23 37 84 / 0.5); backdrop-filter: blur(4px); padding: 1.5rem;
         }
         .modal-content {
             background: var(--color-surface-raised); border-radius: var(--radius-lg);
@@ -375,6 +487,14 @@
             border-radius: var(--radius-lg); padding: 1.25rem 1.375rem; box-shadow: var(--shadow-sm);
             display: flex; flex-direction: column; gap: 0.25rem;
             min-width: 0;
+            transition: box-shadow var(--motion-duration) var(--motion-ease),
+                        transform var(--motion-duration) var(--motion-ease),
+                        border-color var(--motion-duration) var(--motion-ease);
+        }
+        .stat-card:hover {
+            border-color: var(--color-accent);
+            box-shadow: 0 8px 22px -6px rgb(37 99 235 / 0.2);
+            transform: translateY(-1px);
         }
         .stat-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
         .stat-icon {
@@ -439,7 +559,7 @@
          nxoNotify bindings below ("this.ask is not a function"). -->
     <script src="https://unpkg.com/alpinejs@3.17.5/dist/cdn.min.js" defer></script>
     <!-- bfcache sync: a page restored via the browser back/forward button
-         (e.g. back to a project or the dashboard from the trash) would keep
+         (e.g. back to a project or the Converter from the trash) would keep
          its old rendered content — on a persisted pageshow, reload so the
          page re-syncs with the server state. -->
     <script>
@@ -468,23 +588,66 @@
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
                         Dashboard
                     </a>
-                    <a href="{{ url_for('views.trash_page') }}" class="nav-link {% if request.endpoint == 'views.trash_page' %}active{% endif %}">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                        Trash
+                    <a href="{{ url_for('views.converter') }}" class="nav-link {% if request.endpoint == 'views.converter' %}active{% endif %}">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                        Converter
+                    </a>
+                    <a href="{{ url_for('views.quick_actions_page') }}" class="nav-link {% if request.endpoint == 'views.quick_actions_page' %}active{% endif %}">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+                        Quick Actions
+                    </a>
+                    <a href="{{ url_for('views.audit_firewall_page') }}" class="nav-link {% if request.endpoint == 'views.audit_firewall_page' %}active{% endif %}">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        Audit Firewall
                     </a>
                     {% endblock %}
-                    <!-- Signed-in user + sign out (outside the block so every
-                         navbar shows them; the login guard keeps the pages behind a login) -->
-                    <span title="Signed in as {{ session.get('username') }}" style="display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.5rem 0.6rem; font-size: 0.875rem; color: var(--color-ink-muted);">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                        <span style="font-weight: 600; color: var(--color-ink);">{{ session.get('username', '…') }}</span>
-                    </span>
-                    <form method="post" action="{{ url_for('auth.logout') }}" style="margin: 0;">
-                        <button type="submit" class="nav-link" title="Sign out">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                            Sign out
+                    <!-- Signed-in user + user-management dropdown (outside the
+                         block so every navbar shows them; the login guard keeps
+                         the pages behind a login). It opens on CLICK only (no
+                         hover): the registered accounts (live via userMenu()),
+                         the link to the dedicated User management page (/users)
+                         and Sign out. Outside-click / Escape close it. -->
+                    <!-- x-data embeds JSON (the |tojson username), so the
+                         attribute is single-quoted (Alpine note, PROJECT.md
+                         §2) — a double-quoted attribute breaks on the
+                         rendered "admin" and the component never binds. -->
+                    <div class="user-menu" x-data='userMenu({{ session.get('username', '')|tojson }})'
+                         @keydown.escape.window="closeMenu()" @click.outside="closeMenu()">
+                        <button type="button" class="nav-link user-menu-trigger {% if request.endpoint == 'views.users_page' %}active{% endif %}"
+                                :class="open ? 'is-open' : ''"
+                                @click="toggleMenu()"
+                                title="Signed in as {{ session.get('username') }}"
+                                :aria-expanded="open ? 'true' : 'false'" aria-haspopup="menu" aria-controls="user-menu-panel">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            <span style="font-weight: 600;">{{ session.get('username', '…') }}</span>
+                            <svg class="user-menu-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                         </button>
-                    </form>
+                        <div id="user-menu-panel" class="user-menu-panel" :class="open ? 'is-open' : ''">
+                            <p class="user-menu-head">Users — signed in as {{ session.get('username', '…') }}</p>
+                            <p x-show="error" class="user-menu-item" style="color: #b91c1c;" x-text="error"></p>
+                            <p x-show="loading && !error" class="user-menu-item" style="color: var(--color-ink-muted);">Loading the accounts…</p>
+                            <template x-for="user in users" :key="user.id">
+                                <div class="user-menu-item" style="justify-content: space-between;">
+                                    <span style="display: inline-flex; align-items: center; gap: 0.375rem; min-width: 0; font-weight: 600;">
+                                        <span x-text="user.username"></span>
+                                        <span x-show="user.username === me" class="badge badge-info">you</span>
+                                    </span>
+                                    <span class="badge" :class="user.is_active ? 'badge-success' : 'badge-muted'" x-text="user.is_active ? 'active' : 'disabled'"></span>
+                                </div>
+                            </template>
+                            <div class="user-menu-divider"></div>
+                            <a class="user-menu-item {% if request.endpoint == 'views.users_page' %}active{% endif %}" href="{{ url_for('views.users_page') }}">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+                                User management
+                            </a>
+                            <form method="post" action="{{ url_for('auth.logout') }}" style="margin: 0;">
+                                <button type="submit" class="user-menu-item" style="color: #b91c1c;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                                    Sign out
+                                </button>
+                            </form>
+                        </div>
+                    </div>
                 </nav>
             </div>
         </div>

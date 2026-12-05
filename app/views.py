@@ -30,6 +30,30 @@ from . import forms  # Import forms module
 
 views_bp = Blueprint("views", __name__)
 
+# Product line label per vendor (the "FortiOS" / "PAN-OS" in the report).
+REPORT_PRODUCT_LABELS = {
+    "fortinet": "FortiOS",
+    "paloalto": "PAN-OS",
+}
+REPORT_SEVERITIES = ["critical", "high", "medium", "low", "info"]
+# Report sections the wizard can request ("what to include").
+REPORT_SECTIONS = ["facts", "description", "releases", "remediation", "details"]
+# How many generated reports the history lists keep / render.
+REPORT_HISTORY_LIMIT = 50
+REPORT_HISTORY_STRIP = 10  # the compact strip on the /report page
+
+
+def _report_history(limit=REPORT_HISTORY_LIMIT):
+    """The generated-reports history list (newest first) as template dicts."""
+    from .models import GeneratedReport
+
+    reports = (
+        GeneratedReport.query.order_by(GeneratedReport.created_at.desc(), GeneratedReport.id.desc())
+        .limit(limit)
+        .all()
+    )
+    return [r.to_dict() for r in reports]
+
 
 def _all_firewalls():
     """All active (non-deleted) firewalls, ordered by name."""
@@ -52,6 +76,54 @@ def _project_name_conflict(name):
         return f"Project '{name}' is in the trash — restore it from the Trash page first."
 
     return "A project with this name already exists."
+
+
+# Reference lists of the models each vendor supports (markdown snapshots of
+# the vendors' compatibility matrices, kept in app/vendors/sources/). The
+# firewall forms turn the "Model" field into a searchable select over these
+# lists.
+SUPPORTED_MODEL_FILES = {
+    "paloalto": "paloalto_models.md",
+    "fortinet": "fortinet_models.md",
+}
+
+
+def _supported_models():
+    """Supported firewall models per vendor, as flat lists of model lines.
+
+    Each markdown file lists its models as plain lines below ``## `` section
+    headers (the metadata above the first header is ignored); duplicate
+    lines are collapsed, order is preserved. A missing or unreadable file
+    yields an empty list, so the form field simply degrades to plain free
+    text.
+    """
+    sources_dir = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "vendors", "sources"
+    )
+
+    models = {}
+
+    for vendor, filename in SUPPORTED_MODEL_FILES.items():
+        entries = []
+
+        try:
+            with open(os.path.join(sources_dir, filename), encoding="utf-8") as handle:
+                in_section = False
+
+                for line in handle:
+                    stripped = line.strip()
+
+                    if stripped.startswith("## "):
+                        in_section = True
+                    elif in_section and stripped and not stripped.startswith("#"):
+                        if stripped not in entries:
+                            entries.append(stripped)
+        except OSError:
+            pass
+
+        models[vendor] = entries
+
+    return models
 
 
 def _project_form(formdata=None):
@@ -347,15 +419,464 @@ def _export_database_stats():
 
 @views_bp.route("/")
 def dashboard():
-    """Dashboard: exhaustive lists of all projects and all firewalls.
+    """Dashboard: overview of the whole environment (server-rendered stats).
+
+    Stats about the other tools of the app — the Converter (projects,
+    firewalls, objects, modified objects, exports, import records, trashed
+    entries, objects-by-type and firewalls-per-vendor breakdowns), Quick
+    Actions (available tools, supported vendors, zones in the database,
+    template object types per vendor) and the Audit Firewall (security
+    feeds, French sources, generated reports, last report) — plus one
+    quick link per tool. The Audit section also renders the live
+    security-feed list with its status (quickFeeds() → GET /api/quick/feeds).
+    """
+    from .feeds import RSS_FEEDS
+    from .models import GeneratedReport, ImportRecord, Trash
+    from .excel_engine import template_object_types
+
+    # ── Converter: the workspace (projects, firewalls, objects, exports) ──
+    projects_count = Project.query.filter(Project.is_deleted == False).count()  # noqa: E712
+    firewalls_count = Firewall.query.filter(Firewall.is_deleted == False).count()  # noqa: E712
+    objects_count = ConfigObject.query.filter(ConfigObject.is_deleted == False).count()  # noqa: E712
+    modified_count = (
+        db.session.query(ConfigObject.id)
+        .join(ModificationHistory, ModificationHistory.config_object_id == ConfigObject.id)
+        .filter(
+            ConfigObject.is_deleted == False,  # noqa: E712
+            ModificationHistory.action == "update",
+        )
+        .distinct()
+        .count()
+    )
+    exports_count = ExportRecord.query.count()
+    import_records_count = ImportRecord.query.count()
+    last_import = (
+        ImportRecord.query.order_by(ImportRecord.created_at.desc(), ImportRecord.id.desc())
+        .first()
+    )
+    # Breakdowns: objects per type, firewalls per vendor, soft-deleted entries.
+    type_counts = dict(
+        db.session.query(ConfigObject.object_type, db.func.count(ConfigObject.id))
+        .filter(ConfigObject.is_deleted == False)  # noqa: E712
+        .group_by(ConfigObject.object_type)
+        .all()
+    )
+    vendor_counts = dict(
+        db.session.query(Firewall.vendor, db.func.count(Firewall.id))
+        .filter(Firewall.is_deleted == False)  # noqa: E712
+        .group_by(Firewall.vendor)
+        .all()
+    )
+    trashed_count = Trash.query.filter(Trash.restored_at.is_(None)).count()
+
+    # ── Quick Actions: reusable tools (Generate Template, CSV → CLI) ──
+    zones = set()
+
+    for obj in ConfigObject.query.filter_by(object_type="zone", is_deleted=False).all():
+        name = (obj.name or "").strip()
+
+        if name:
+            zones.add(name.lower())
+
+    # Object types each vendor's Generate Template File 1 covers (sheet count).
+    types_per_vendor = [
+        {"vendor": vendor, "label": vendor, "count": len(template_object_types(vendor))}
+        for vendor in registered_vendors()
+    ]
+
+    # ── Audit Firewall: security feeds + generated reports ──
+    french_sources = sum(1 for feed in RSS_FEEDS if feed.get("country") == "FR")
+    latest_report = (
+        GeneratedReport.query.order_by(
+            GeneratedReport.created_at.desc(), GeneratedReport.id.desc()
+        ).first()
+    )
+
+    stats = {
+        "converter": {
+            "projects": projects_count,
+            "firewalls": firewalls_count,
+            "objects": objects_count,
+            "modified": modified_count,
+            "exports": exports_count,
+            "imports": import_records_count,
+            "trashed": trashed_count,
+            "object_types": [
+                {"type": t, "label": t.replace("_", " ").title(), "count": type_counts.get(t, 0)}
+                for t in ALLOWED_OBJECT_TYPES
+            ],
+            "by_vendor": [
+                {"vendor": v, "count": vendor_counts.get(v, 0)} for v in sorted(vendor_counts)
+            ],
+            "last_import": (
+                last_import.created_at.strftime("%Y-%m-%d %H:%M")
+                if last_import and last_import.created_at
+                else None
+            ),
+        },
+        "quick_actions": {
+            "tools": 2,
+            "vendors": len(registered_vendors()),
+            "zones": len(zones),
+            "types_per_vendor": types_per_vendor,
+        },
+        "audit": {
+            "feeds": len(RSS_FEEDS),
+            "french_sources": french_sources,
+            "reports": GeneratedReport.query.count(),
+            "latest_report": (
+                latest_report.created_at.strftime("%Y-%m-%d %H:%M")
+                if latest_report and latest_report.created_at
+                else None
+            ),
+        },
+    }
+
+    return render_template("dashboard.html", stats=stats)
+
+
+@views_bp.route("/users")
+def users_page():
+    """User management — a dedicated page (opened from the navbar's user
+    dropdown). The full CRUD table lives here: the same ``userManagement()``
+    Alpine component (app.js) wraps the page — add user, reset password,
+    enable/disable, delete — backed by /api/users (separate users.db).
+    """
+    return render_template("users.html")
+
+
+@views_bp.route("/converter")
+def converter():
+    """Converter: exhaustive lists of all projects and all firewalls.
 
     Project creation (3-step wizard) and firewall creation (3-step wizard)
     run client-side against the API and are hosted in this page's modals.
     """
     return render_template(
-        "index.html",
+        "converter.html",
         vendor_choices=registered_vendors(),
+        vendor_models=_supported_models(),
         object_types=ALLOWED_OBJECT_TYPES,
+    )
+
+
+@views_bp.route("/quick-actions")
+def quick_actions_page():
+    """Quick Actions page — reusable tools for configuration work.
+
+    Generate Template (Excel data-collection files) and CSV → CLI (the same
+    vendor parsers as the export function). The firewall audit lives on its
+    own page (``/audit-firewall``).
+    """
+    from .excel_engine import VENDOR_LABELS
+
+    # Zones created in the database (active, any firewall) — the zone matrix
+    # of File 2 is pre-populated with these, deduplicated case-insensitively.
+    zone_names = []
+    seen_zones = set()
+    for obj in (
+        ConfigObject.query.filter_by(object_type="zone", is_deleted=False)
+        .order_by(ConfigObject.name)
+        .all()
+    ):
+        name = (obj.name or "").strip()
+        key = name.lower()
+        if not name or key in seen_zones:
+            continue
+        seen_zones.add(key)
+        zone_names.append(name)
+
+    zones_json = json.dumps(zone_names).replace("<", "\\u003c")
+
+    sample_csv = "\n".join([
+        "object_type,name,address,address_type,protocol,port,source_port,action,sources,destinations,services,source_zones,destination_zones,enabled,members,network,gateway,tunnel_interface,peer_ip,ip,type,zone,role,alias,description",
+        "address,Web Server 1,10.0.0.4,ip,,,,,,,,,,,,,,,,,,,,,Web front end",
+        "service,HTTPS,,,tcp,443,,,,,,,,,,,,,,,,,,,Internal HTTPS",
+        "zone,Trust,,,,,,,,,,,,,\"interface.1, interface.2\",,,,,,,,,,Trust zone",
+        "rule,Web to DB,,,,,,allow,Web Tier,App Tier,HTTPS,Trust,Untrust,yes,,,,,,,,,,,Web traffic",
+    ])
+    vendor_choices = [
+        {"id": vendor, "label": VENDOR_LABELS.get(vendor, vendor)}
+        for vendor in registered_vendors()
+    ]
+    vendor_choices_json = json.dumps(vendor_choices).replace("<", "\\u003c")
+    sample_csv_json = json.dumps(sample_csv).replace("<", "\\u003c")
+
+    return render_template(
+        "quickactions.html",
+        vendor_choices=vendor_choices,
+        vendor_choices_json=vendor_choices_json,
+        sample_csv=sample_csv,
+        sample_csv_json=sample_csv_json,
+        object_types=ALLOWED_OBJECT_TYPES,
+        object_types_json=json.dumps(ALLOWED_OBJECT_TYPES).replace("<", "\\u003c"),
+        zones_json=zones_json,
+    )
+
+
+@views_bp.route("/audit-firewall")
+def audit_firewall_page():
+    """Audit Firewall page — audit a firewall (or a manual vendor + firmware
+    version check) against the security feeds.
+
+    The RSS-feed aggregator backend is live: the feeds are consulted at page
+    load (``GET /api/quick/feeds``, 1 h TTL) and again when the audit is
+    run (``POST /api/quick/audit``, 15-min TTL), and the known critical
+    vulnerabilities are matched against the firewall's vendor and firmware.
+    """
+    from .feeds import RSS_FEEDS
+    from .excel_engine import VENDOR_LABELS
+
+    firewalls = _all_firewalls()
+
+    # French sources among the feeds — shown as a stat card on the page.
+    french_sources = sum(1 for feed in RSS_FEEDS if feed.get("country") == "FR")
+
+    # JSON-safe firewall list for the client-side audit section.
+    firewalls_json = json.dumps(
+        [
+            {
+                "id": fw.id,
+                "name": fw.name,
+                "vendor": fw.vendor,
+                "model": fw.model,
+                "firmware_version": fw.firmware_version,
+            }
+            for fw in firewalls
+        ]
+    ).replace("<", "\\u003c")
+
+    vendor_choices = [
+        {"id": vendor, "label": VENDOR_LABELS.get(vendor, vendor)}
+        for vendor in registered_vendors()
+    ]
+    vendor_choices_json = json.dumps(vendor_choices).replace("<", "\\u003c")
+
+    # Supported firmware lines per vendor — hardcoded in the vendor-specific
+    # py files (app/vendors/fortinet.py / paloalto.py): the audit form's
+    # firmware field checks every written value against them. JSON-safe: '<'
+    # escaped like the other JSON payloads.
+    from .vendors.factory import all_supported_firmware_lines
+
+    report_firmware_json = json.dumps(all_supported_firmware_lines()).replace("<", "\\u003c")
+    report_severities_json = json.dumps(REPORT_SEVERITIES).replace("<", "\\u003c")
+
+    # The generated-reports history list (newest first) + total count.
+    report_history = _report_history()
+    from .models import GeneratedReport
+
+    reports_total = GeneratedReport.query.count()
+
+    return render_template(
+        "audit.html",
+        firewalls=firewalls,
+        firewalls_json=firewalls_json,
+        vendor_choices=vendor_choices,
+        vendor_choices_json=vendor_choices_json,
+        report_firmware_json=report_firmware_json,
+        report_severities_json=report_severities_json,
+        report_history=report_history,
+        reports_total=reports_total,
+        feeds=RSS_FEEDS,
+        french_sources=french_sources,
+    )
+
+
+@views_bp.route("/report")
+def report_page():
+    """Critical vulnerability report — A4 printable page.
+
+    Built from the /audit-firewall sources: the feed aggregator (app/feeds.py)
+    is consulted and the featured vulnerability is featured with its
+    description, the affected releases and the remediation / correction.
+
+    The report is **adapted to the filtered elements**: every item of the
+    audit result for the filter is rendered (each in an A4 page of its own),
+    and only the selected sections are included. The default report (no query
+    parameters) stays the Fortinet 7.4.2 one.
+    A report generated by the "Generate report" wizard in /audit-firewall is
+    addressed with query parameters:
+
+      vendor     — a vendor id (paloalto | fortinet) or empty (all vendors);
+      firmware   — the version base version to check (e.g. 7.4);
+      cves       — comma separated CVE ids (narrows the result to those items);
+      severities — comma separated severity levels (narrows the result);
+      feature    — index of the filtered item to feature (placed first,
+                   marked "Featured" — default: the first);
+      include    — comma separated sections to include (facts, description,
+                   releases, remediation, details — default: all).
+
+    The top navbar carries no Report link — the wizard navigates straight to
+    the generated report URL (it stays bookmarkable) and stores the file in
+    the generated-reports history list (GET /api/quick/reports).
+    """
+    from .feeds import run_audit
+    from .excel_engine import VENDOR_LABELS
+
+    raw_vendor = (request.args.get("vendor") or "").strip().lower()
+    raw_firmware = (request.args.get("firmware") or "").strip()
+    raw_cves = (request.args.get("cves") or "").strip()
+    raw_severities = (request.args.get("severities") or "").strip()
+    raw_include = (request.args.get("include") or "").strip()
+    raw_feature = (request.args.get("feature") or "").strip()
+
+    has_filter = bool(raw_vendor or raw_firmware or raw_cves or raw_severities or raw_include or raw_feature)
+
+    sections = set(raw_include.split(",")) if raw_include else set(REPORT_SECTIONS)
+    sections = {s for s in sections if s in REPORT_SECTIONS}
+    if raw_include and not sections:
+        sections = set(REPORT_SECTIONS)
+
+    cves = [c.strip().upper() for c in raw_cves.split(",") if c.strip()]
+    severities = [s.strip().lower() for s in raw_severities.split(",") if s.strip().lower() in REPORT_SEVERITIES]
+
+    feature_idx = None
+    if raw_feature:
+        try:
+            feature_idx = int(raw_feature)
+        except ValueError:
+            feature_idx = None
+
+    if has_filter:
+        vendor = raw_vendor  # empty = all vendors
+        firmware = raw_firmware or None
+        critical_only = False
+        hide_patched = False
+    else:
+        # Default report — unchanged behavior (Fortinet 7.4.2, critical only).
+        vendor = "fortinet"
+        firmware = "7.4.2"
+        cves = []
+        severities = []
+        feature_idx = None
+        critical_only = True
+        hide_patched = True
+
+    error = None
+    if vendor and vendor not in registered_vendors():
+        error = f"Unsupported vendor '{raw_vendor}'. Supported: {', '.join(registered_vendors())}"
+
+    result = None
+    if not error:
+        try:
+            result = run_audit(
+                vendor,
+                firmware_version=firmware,
+                cves=cves or None,
+                severities=severities or None,
+                critical_only=critical_only,
+                hide_patched=hide_patched,
+            )
+        except Exception as exc:  # the feeds must not take down the report page
+            error = str(exc)
+
+    items = (result or {}).get("items") or []
+
+    # The report is adapted to the filtered elements: every item of the
+    # filter result is rendered. The featured item (``feature`` index, default
+    # the first) is placed first and marked "Featured".
+    featured_pos = feature_idx if (feature_idx is not None and 0 <= feature_idx < len(items)) else (0 if items else None)
+    ordered = [items[featured_pos]] + [row for i, row in enumerate(items) if i != featured_pos] if featured_pos is not None else []
+
+    # Presentation values derived once, so the template stays dumb.
+    verdict_labels = {
+        "vulnerable": ("VULNERABLE", "verdict-vulnerable"),
+        "may_be_affected": ("MAY BE AFFECTED", "verdict-may-be-affected"),
+        "review": ("REVIEW", "verdict-review"),
+        "patched": ("PATCHED", "verdict-patched"),
+        "info": ("INFO", "verdict-info"),
+    }
+    severity_labels = {
+        "critical": ("CRITICAL", "sev-critical"),
+        "high": ("HIGH", "sev-high"),
+        "medium": ("MEDIUM", "sev-medium"),
+        "low": ("LOW", "sev-low"),
+        "info": ("INFO", "sev-info"),
+    }
+    presented = []
+    for position, row in enumerate(ordered):
+        sever_label, sev_cls = severity_labels.get(row.get("severity"), ("—", "sev-info"))
+        verdict_label, verdict_cls = verdict_labels.get(row.get("verdict"), ("—", "verdict-info"))
+        first_fixed = row.get("fixed_versions") or []
+        presented.append(
+            dict(
+                row,
+                position=position + 1,
+                is_featured=position == 0 and featured_pos is not None,
+                severity_label=sever_label,
+                severity_class=sev_cls,
+                verdict_label=verdict_label,
+                verdict_class=verdict_cls,
+                remediation_version=first_fixed[0] if first_fixed else None,
+            )
+        )
+
+    item = presented[0] if presented else None  # the featured item (empty-state check + title)
+    vendor_label = VENDOR_LABELS.get(vendor, vendor) if vendor else "All vendors"
+    product_label = REPORT_PRODUCT_LABELS.get(vendor, "Firewall")
+
+    return render_template(
+        "report.html",
+        vendor=vendor,
+        vendor_label=vendor_label,
+        product_label=product_label,
+        firmware=firmware or "—",
+        item=item,
+        items=presented,
+        item_count=len(presented),
+        result=result,
+        error=error,
+        include_facts="facts" in sections,
+        include_description="description" in sections,
+        include_releases="releases" in sections,
+        include_remediation="remediation" in sections,
+        include_details="details" in sections,
+        sections_included=[s for s in REPORT_SECTIONS if s in sections],
+        has_filter=has_filter,
+        cves=cves,
+        severities=severities,
+        report_history=_report_history(REPORT_HISTORY_STRIP),
+    )
+
+
+@views_bp.route("/reports/<int:report_id>")
+def report_file(report_id):
+    """Open a generated one-page A4 PDF report (inline — the browser's PDF viewer).
+
+    The records are written by the Audit Firewall per-item "Generate report"
+    action (POST /api/quick/reports/generate) and listed in the page's
+    "Generated reports" section — this route is their Open target.
+    """
+    from .models import GeneratedReport
+
+    record = GeneratedReport.query.get_or_404(report_id)
+
+    if not record.file_path or not os.path.isfile(record.file_path):
+        abort(404)
+
+    return send_file(
+        record.file_path,
+        mimetype="application/pdf",
+        as_attachment=False,
+        download_name=record.filename or f"report_{report_id}.pdf",
+    )
+
+
+@views_bp.route("/reports/<int:report_id>/download")
+def report_download(report_id):
+    """Download a generated one-page A4 PDF report (attachment)."""
+    from .models import GeneratedReport
+
+    record = GeneratedReport.query.get_or_404(report_id)
+
+    if not record.file_path or not os.path.isfile(record.file_path):
+        abort(404)
+
+    return send_file(
+        record.file_path,
+        mimetype="application/pdf",
+        as_attachment=True,
+        download_name=record.filename or f"report_{report_id}.pdf",
     )
 
 
@@ -612,7 +1133,7 @@ def import_page():
     app.js) and POSTs to ``/api/import`` — this page is GET-only and only
     renders the wizard. ``?project_id=`` (the per-row Import action on the
     project page) makes the wizard's back link and Back button return to
-    that project page instead of the dashboard.
+    that project page instead of the Converter page.
     """
     firewalls = _all_firewalls()
 
@@ -811,5 +1332,6 @@ def firewalls_page():
     return render_template(
         "firewalls.html",
         vendor_choices=registered_vendors(),
+        vendor_models=_supported_models(),
         object_types=ALLOWED_OBJECT_TYPES,
     )

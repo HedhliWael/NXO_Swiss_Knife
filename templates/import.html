@@ -7,11 +7,11 @@
     <!-- Page Header -->
     <div class="entrance">
         <a
-            href="{% if project %}{{ url_for('views.project_detail', project_id=project.id) }}{% else %}{{ url_for('views.dashboard') }}{% endif %}"
+            href="{% if project %}{{ url_for('views.project_detail', project_id=project.id) }}{% else %}{{ url_for('views.converter') }}{% endif %}"
             class="link"
             style="font-size: 0.8125rem;"
         >
-            ← {% if project %}{{ project.name }}{% else %}Dashboard{% endif %}
+            ← {% if project %}{{ project.name }}{% else %}Converter{% endif %}
         </a>
         <h1 style="font-size: 2.25rem; font-weight: 700; color: var(--color-ink); margin-top: 0.5rem; letter-spacing: -0.01em;">Import Configuration</h1>
     </div>
@@ -27,7 +27,7 @@
     {% if not firewalls %}
         <div class="empty-state">
             <div class="empty-state-icon">🔌</div>
-            <p class="empty-state-text">No firewalls exist yet. Create a firewall from the dashboard first — you can import its configuration during the wizard, or come back here afterwards.</p>
+            <p class="empty-state-text">No firewalls exist yet. Create a firewall from the Converter first — you can import its configuration during the wizard, or come back here afterwards.</p>
         </div>
     {% else %}
         <!-- Import Wizard (Alpine — POSTs to /api/import; the page itself is GET-only) -->
@@ -231,9 +231,9 @@
                             </button>
                             <!-- After a successful import there is no "Import again":
                                  the wizard is done, back to the page it was
-                                 opened from (project page or dashboard). -->
+                                 opened from (project page or converter). -->
                             <button type="button" @click="goOrigin()" class="btn btn-primary" x-show="result">
-                                <span x-text="projectId ? 'Back to project' : 'Back to dashboard'"></span>
+                                <span x-text="projectId ? 'Back to project' : 'Back to converter'"></span>
                             </button>
                         </div>
                     </div>

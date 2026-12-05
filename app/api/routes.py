@@ -852,6 +852,7 @@ def firewalls():
         name = (data.get("name") or "").strip()
         vendor = (data.get("vendor") or "").lower().strip()
         model = (data.get("model") or "").strip() or None
+        firmware_version = (data.get("firmware_version") or "").strip() or None
         management_ip = data.get("management_ip")
         auth_mode = (data.get("auth_mode") or "password").lower().strip()
         api_username = data.get("api_username")
@@ -881,6 +882,7 @@ def firewalls():
             name=name,
             vendor=vendor,
             model=model,
+            firmware_version=firmware_version,
             management_ip=management_ip,
             auth_mode=auth_mode,
             api_username=api_username if auth_mode == "password" else None,
@@ -909,7 +911,7 @@ def firewalls():
 
     for fw in active_firewalls:
         data = fw.to_dict()
-        # Dashboard extras: owning project (null when unassigned) and counts
+        # Converter extras: owning project (null when unassigned) and counts
         # of active objects (total + per type).
         active = [obj for obj in fw.config_objects if not obj.is_deleted]
         types_counts = {}
@@ -986,6 +988,7 @@ def firewall_detail(firewall_id):
     firewall.name = name
     firewall.vendor = vendor
     firewall.model = (data.get("model") or "").strip() or None
+    firewall.firmware_version = (data.get("firmware_version") or "").strip() or None
     firewall.management_ip = (data.get("management_ip") or "").strip() or None
     firewall.auth_mode = auth_mode
     firewall.api_username = (data.get("api_username") or "").strip() or None
@@ -1783,7 +1786,7 @@ def object_history(object_id):
 def trash_list():
     """Trash entries, grouped by entity type: projects, firewalls, objects.
 
-    Without a scope (the dashboard trash) only deleted projects and firewalls
+    Without a scope (the Converter trash) only deleted projects and firewalls
     are returned — deleted objects live in the trash can of their project.
     With ``?project_id=N`` (the trash can on the project page) only that
     project's deleted objects are returned.
@@ -1852,7 +1855,7 @@ def trash_list():
 
         else:  # "object"
             # Objects are listed only in the trash can of their project
-            # (?project_id=) — the dashboard trash shows projects + firewalls.
+            # (?project_id=) — the Converter trash shows projects + firewalls.
             if scope_id is None:
                 continue
 

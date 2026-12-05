@@ -40,9 +40,29 @@ from .base import BaseVendorParser, ParsedConfig
 
 INTERFACE_TYPES = ("ethernet", "virtual-wire", "vlan", "tunnel", "loopback")
 
+# Hardcoded supported PAN-OS firmware lines — one line per controlled
+# major.minor release line, newest first. The Audit Firewall page's
+# "Firmware version" field checks every written value against this list (the
+# line is derived from the value — "10.2.4" -> "10.2.x"); the list is NOT
+# retrieved from any feed (Palo Alto publishes no machine-readable release
+# feed). Keep it in sync with the vendor's release notes when a line is
+# introduced or retired.
+SUPPORTED_FIRMWARE_VERSIONS = (
+    "12.0.x",
+    "11.2.x",
+    "11.1.x",
+    "11.0.x",
+    "10.2.x",
+    "10.1.x",
+    "10.0.x",
+)
+
 
 class PaloAltoParser(BaseVendorParser):
     vendor_name = "paloalto"
+    # The audit firewall's supported-firmware check reads this list (see the
+    # SUPPORTED_FIRMWARE_VERSIONS module constant above).
+    supported_firmware_lines = SUPPORTED_FIRMWARE_VERSIONS
     supported_types = (
         "address",
         "address_group",
