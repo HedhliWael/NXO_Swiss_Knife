@@ -204,7 +204,7 @@
 
                         <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
                             <template x-for="(count, t) in (result ? result.counts : {})" :key="t">
-                                <span style="font-size: 0.75rem; font-weight: 500; color: #065f46; background: #d1fae5; border-radius: 9999px; padding: 0.125rem 0.625rem;" x-text="`${t}: ${count}`"></span>
+                                <span style="font-size: 0.75rem; font-weight: 500; color: #065f46; background: #d1fae5; border-radius: var(--radius-sm); padding: 0.125rem 0.625rem;" x-text="`${t}: ${count}`"></span>
                             </template>
                         </div>
 

@@ -138,7 +138,7 @@
 
 <div class="a4-wrap">
     <div class="a4-toolbar">
-        <a class="a4-back" href="{{ url_for('views.audit_firewall_page') }}">← Back to Audit Firewall</a>
+        <a class="a4-back" href="{{ url_for('views.audit_page') }}">← Back to Audit</a>
         <button type="button" class="a4-print" onclick="window.print()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
             Print / Save as PDF
@@ -185,9 +185,9 @@
                     </div>
                     <div>
                         <p class="a4-alert-title">The audit backend could not produce a report</p>
-                        <p class="a4-alert-text">The feeds were consulted by the <strong>Audit Firewall</strong> engine, but the consultation failed and no audit result could be built. Check the network and the feeds below — then open the report again.</p>
+                        <p class="a4-alert-text">The feeds were consulted by the <strong>Audit</strong> engine, but the consultation failed and no audit result could be built. Check the network and the feeds below — then open the report again.</p>
                         <div class="a4-alert-code">{{ error }}</div>
-                        <a class="a4-alert-link" href="{{ url_for('views.audit_firewall_page') }}">Open Audit Firewall page →</a>
+                        <a class="a4-alert-link" href="{{ url_for('views.audit_page') }}">Open Audit page →</a>
                     </div>
                 </div>
             </div>
@@ -200,7 +200,7 @@
                     </div>
                     <div>
                         <p class="a4-alert-title">{% if has_filter %}No vulnerability listed for the selected filter{% else %}No critical vulnerability listed for {{ product_label }} {{ firmware }}{% endif %}</p>
-                        <p class="a4-alert-text">The audit engine returned no known critical items for this vendor + firmware version. This can happen when the feeds are down, or when the version is already patched. Check the feed table and run a fresh audit on the <a href="{{ url_for('views.audit_firewall_page') }}" style="color: #1d4ed8; font-weight: 600;">Audit Firewall</a> page.</p>
+                        <p class="a4-alert-text">The audit engine returned no known critical items for this vendor + firmware version. This can happen when the feeds are down, or when the version is already patched. Check the feed table and run a fresh audit on the <a href="{{ url_for('views.audit_page') }}" style="color: #1d4ed8; font-weight: 600;">Audit</a> page.</p>
                     </div>
                 </div>
             </div>
@@ -383,7 +383,7 @@
 
                     <div class="a4-item-foot">
                         <span>Item {{ it.position }} of {{ item_count }} · {{ it.id }}</span>
-                        <span>NXO Swiss Knife — Audit Firewall sources · not a substitute for the vendor advisory</span>
+                        <span>NXO Swiss Knife — Audit sources · not a substitute for the vendor advisory</span>
                     </div>
                 </div>
                 {% endfor %}
@@ -393,7 +393,7 @@
         <!-- ── Footer ── -->
         <footer class="a4-footer">
             <span>NXO Swiss Knife — {{ vendor_label }} {{ product_label }}{% if firmware != '—' %} {{ firmware }}{% endif %} critical vulnerability report — {{ item_count }} item{{ 's' if item_count != 1 }}</span>
-            <span>Generated from the Audit Firewall sources · not a substitute for the vendor advisory</span>
+            <span>Generated from the Audit sources · not a substitute for the vendor advisory</span>
         </footer>
     </article>
 </div>

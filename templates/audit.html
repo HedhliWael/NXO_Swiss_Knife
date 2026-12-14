@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Audit Firewall — NXO Swiss Knife{% endblock %}
+{% block title %}Audit — NXO Swiss Knife{% endblock %}
 
 {% block content %}
 <!-- Page-level generated-reports state (auditReports()): the "Generated
@@ -13,7 +13,7 @@
 <div class="page-hero entrance">
     <div class="page-hero-row">
         <div>
-            <h1 class="page-hero-title">Audit Firewall</h1>
+            <h1 class="page-hero-title">Audit</h1>
             <p class="page-hero-sub">Audit a firewall — or a vendor + firmware version — against the security feeds (vendor advisories, CERT-FR / ANSSI, CISA KEV, NVD). The feeds are consulted at page load and on every audit.</p>
         </div>
     </div>
@@ -74,8 +74,8 @@
         <!-- Audit form -->
         <div style="border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 1rem; background: var(--color-surface-raised); display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end;">
             <div style="flex: 2; min-width: 260px;">
-                <label class="input-label" for="audit-firewall">Firewall</label>
-                <select id="audit-firewall" class="input" x-model="fwId" @change="onFwChange()">
+                <label class="input-label" for="audit">Firewall</label>
+                <select id="audit" class="input" x-model="fwId" @change="onFwChange()">
                     <option value="">— Manual check (vendor + firmware version) —</option>
                     <template x-for="fw in firewalls" :key="fw.id">
                         <option :value="fw.id" x-text="`${fw.name} (${fw.vendor})${fw.model ? ' — ' + fw.model : ''}`"></option>
@@ -141,7 +141,7 @@
             </div>
             <button type="button" @click="runAudit()" :disabled="busy" class="btn btn-primary" style="align-self: flex-end;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                <span x-show="!busy">Audit firewall</span>
+                <span x-show="!busy">Audit</span>
                 <span x-show="busy">Consulting the feeds…</span>
             </button>
         </div>
@@ -237,7 +237,7 @@
         </div>
 
         <p x-show="!result && !busy" style="font-size: 0.875rem; color: var(--color-ink-faint); margin: 0; font-style: italic;">
-            Select a firewall — or start a manual <strong>vendor + firmware version</strong> check — then <strong>Audit firewall</strong>. The feeds are consulted at page load and re-consulted on every audit (15-min window; “Refresh now” below forces a full re-fetch).
+            Select a firewall — or start a manual <strong>vendor + firmware version</strong> check — then <strong>Audit</strong>. The feeds are consulted at page load and re-consulted on every audit (15-min window; “Refresh now” below forces a full re-fetch).
         </p>
     </div>
 
@@ -295,7 +295,7 @@
     <div style="border: 1px solid #dbe5f5; background: #eff6ff; border-radius: var(--radius-md); padding: 0.875rem 1rem; display: flex; flex-direction: column; gap: 0.375rem; margin-top: 1rem;">
         <p style="font-size: 0.875rem; font-weight: 600; color: #1e40af; margin: 0;">How it works</p>
         <p style="font-size: 0.875rem; color: #1d4ed8; margin: 0; line-height: 1.6;">
-            The feeds are consulted <strong>periodically</strong>: on this page's load (1-hour window) and when clicking <strong>Audit firewall</strong> (15-minute window — “Refresh now” above forces a full re-fetch); the normalized items are cached in <code>instance/feeds_cache.json</code>. For the selected firewall, or a manual vendor + firmware version check, the engine lists the <strong>known vulnerabilities</strong> matching the vendor and, for each one, a verdict — <em>vulnerable</em> / <em>may be affected</em> (exploited in the wild, CISA KEV) / <em>patched</em> / <em>review</em> / <em>info</em> — comparing the firmware version (checked against the vendor's supported lines) against the “safe from / affected below” version ranges extracted from the advisories. Every vulnerability listed can be exported with <strong>Generate report</strong> — a one-page A4 PDF with the CVE and the sections you pick, stored in the <strong>Generated reports</strong> list below. CERT-FR (ANSSI) and the cyberveille .gouv.fr feed are the reliable French sources; both the vendor advisories and the French alert feeds are included.
+            The feeds are consulted <strong>periodically</strong>: on this page's load (1-hour window) and when clicking <strong>Audit</strong> (15-minute window — “Refresh now” above forces a full re-fetch); the normalized items are cached in <code>instance/feeds_cache.json</code>. For the selected firewall, or a manual vendor + firmware version check, the engine lists the <strong>known vulnerabilities</strong> matching the vendor and, for each one, a verdict — <em>vulnerable</em> / <em>may be affected</em> (exploited in the wild, CISA KEV) / <em>patched</em> / <em>review</em> / <em>info</em> — comparing the firmware version (checked against the vendor's supported lines) against the “safe from / affected below” version ranges extracted from the advisories. Every vulnerability listed can be exported with <strong>Generate report</strong> — a one-page A4 PDF with the CVE and the sections you pick, stored in the <strong>Generated reports</strong> list below. CERT-FR (ANSSI) and the cyberveille .gouv.fr feed are the reliable French sources; both the vendor advisories and the French alert feeds are included.
         </p>
     </div>
 </section>
@@ -306,7 +306,7 @@
         <div class="section-head-main">
             <p class="section-kicker">Security</p>
             <h2 class="section-title">Generated reports</h2>
-            <p class="section-sub">Every one-page A4 PDF generated from the audit list — open any of them again or download it.</p>
+            <p class="section-sub">Every one-page A4 PDF generated from the audit list — open any of them again, download it, or delete it.</p>
         </div>
         <span class="badge badge-muted" x-text="`${reportsTotal} generated`">{{ reports_total }} generated</span>
     </div>
@@ -326,7 +326,7 @@
             </thead>
             <tbody id="generated-reports-rows">
                 {% for report in report_history %}
-                <tr class="table-row">
+                <tr class="table-row" data-report-id="{{ report.id }}">
                     <td class="table-cell" style="white-space: nowrap; font-family: 'JetBrains Mono', monospace; font-size: 0.75rem;">{{ report.created_at[:16].replace('T', ' ') }}</td>
                     <td class="table-cell" style="font-weight: 500;">{{ report.title }}</td>
                     <td class="table-cell" style="font-size: 0.875rem; color: var(--color-ink-muted);">
@@ -340,6 +340,7 @@
                         {% if report.filename %}
                         <a class="btn btn-ghost btn-xs" href="{{ report.url }}/download" download>Download</a>
                         {% endif %}
+                        <button type="button" class="btn btn-danger btn-xs" @click="deleteReport({{ report.id }})">Delete</button>
                     </td>
                 </tr>
                 {% endfor %}

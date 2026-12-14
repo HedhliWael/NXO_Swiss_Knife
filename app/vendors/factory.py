@@ -56,7 +56,7 @@ def supported_firmware_lines(vendor: str) -> List[str]:
     """The vendor's hardcoded supported firmware lines (empty when unknown).
 
     The lists live in the vendor-specific parser files (``fortinet.py`` /
-    ``paloalto.py`` — ``SUPPORTED_FIRMWARE_VERSIONS``); the Audit Firewall
+    ``paloalto.py`` — ``SUPPORTED_FIRMWARE_VERSIONS``); the Audit
     firmware field checks the written value against them.
     """
     key = (vendor or "").strip().lower()

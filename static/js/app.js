@@ -2695,7 +2695,7 @@ function quickTemplates(vendorChoices, objectTypes, zones) {
 // ---------------------------------------------------------------------------
 // Firewall audit — live backend (RSS / JSON security feed aggregator,
 // app/feeds.py). The feeds are consulted (a) at page load by quickFeeds()
-// (1 h window) and (b) when clicking "Audit firewall" (15 min window,
+// (1 h window) and (b) when clicking "Audit" (15 min window,
 // "Refresh now" above the feed table forces a full re-fetch). The result is
 // the list of known critical vulnerabilities for the selected firewall — or
 // a manual vendor + firmware version check — each with a verdict
@@ -3037,7 +3037,7 @@ function quickAudit(firewalls, vendorChoices, vendorFirmware) {
 
 
 // ---------------------------------------------------------------------------
-// Generated reports — the page-level state of the Audit Firewall page.
+// Generated reports — the page-level state of the Audit page.
 // Keeps the "N generated" counter live and prepends a row to the "Generated
 // reports" table after each generation: the per-item "Generate report"
 // action of quickAudit() dispatches "nxo:report-added" on window with the
@@ -3056,7 +3056,12 @@ function auditReports(initialTotal) {
         const record = (event && event.detail) || {};
         if (!record.url) return;
         const tbody = document.getElementById("generated-reports-rows");
-        if (tbody) tbody.insertAdjacentHTML("afterbegin", this.reportRow(record));
+        if (tbody) {
+          tbody.insertAdjacentHTML("afterbegin", this.reportRow(record));
+          // A previous "delete all rows" may have hidden the table — show it again.
+          const container = tbody.closest(".table-container");
+          if (container) container.style.display = "";
+        }
         const empty = document.getElementById("generated-reports-empty");
         if (empty) empty.remove();
         this.reportsTotal += 1;
@@ -3066,6 +3071,54 @@ function auditReports(initialTotal) {
 
     destroy() {
       if (this._onReportAdded) window.removeEventListener("nxo:report-added", this._onReportAdded);
+    },
+
+    // Delete one generated report (DELETE /api/quick/reports/<id>): the
+    // history record + its PDF file on disk go away; the row is removed
+    // live and the counter drops. When the last row goes, the table is
+    // swapped back for the empty state.
+    async deleteReport(id) {
+      const confirmed = await window.nxoConfirm({
+        title: "Delete this report?",
+        message: "The history entry and the stored PDF are removed permanently.",
+        confirmLabel: "Delete",
+        danger: true
+      });
+      if (!confirmed) return;
+
+      try {
+        const response = await fetch("/api/quick/reports/" + encodeURIComponent(id), {
+          method: "DELETE"
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) throw new Error((data && data.error) || "Report deletion failed.");
+
+        this._removeReportRow(id);
+        window.nxoNotify("Report deleted.", "success", 3000);
+      } catch (err) {
+        window.nxoNotify(err.message || "Report deletion failed.", "error", 5000);
+      }
+    },
+
+    _removeReportRow(id) {
+      const tbody = document.getElementById("generated-reports-rows");
+      const row = tbody && tbody.querySelector('tr[data-report-id="' + id + '"]');
+      if (row) row.remove();
+      this.reportsTotal = Math.max(0, this.reportsTotal - 1);
+
+      // Last row gone → hide the table and bring the empty state back.
+      if (tbody && tbody.rows.length === 0) {
+        const container = tbody.closest(".table-container");
+        if (container) container.style.display = "none";
+        if (!document.getElementById("generated-reports-empty")) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.id = "generated-reports-empty";
+          empty.innerHTML =
+            '<p class="empty-state-text">No report generated yet — run the audit above, pick a vulnerability and click <strong>Generate report</strong> (the report content form asks which sections the one-page A4 PDF contains). Every generated report is stored in this list.</p>';
+          (container ? container.parentElement : document.body).appendChild(empty);
+        }
+      }
     },
 
     // One table row (same structure as the server-rendered rows).
@@ -3087,9 +3140,12 @@ function auditReports(initialTotal) {
         '<a class="btn btn-secondary btn-xs" href="' + esc(record.url) + '" target="_blank" rel="noopener">Open</a>' +
         (record.filename
           ? ' <a class="btn btn-ghost btn-xs" href="' + esc(record.url) + '/download" download>Download</a>'
+          : "") +
+        (record.id
+          ? ' <button type="button" class="btn btn-danger btn-xs" @click="deleteReport(' + parseInt(record.id, 10) + ')">Delete</button>'
           : "");
       return (
-        '<tr class="table-row">' +
+        '<tr class="table-row" data-report-id="' + esc(record.id) + '">' +
         '<td class="table-cell" style="white-space: nowrap; font-family: \'JetBrains Mono\', monospace; font-size: 0.75rem;">' + when + "</td>" +
         '<td class="table-cell" style="font-weight: 500;">' + esc(record.title) + "</td>" +
         '<td class="table-cell" style="font-size: 0.875rem; color: var(--color-ink-muted);">' + scope + "</td>" +

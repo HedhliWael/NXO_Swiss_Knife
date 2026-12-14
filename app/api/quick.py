@@ -23,6 +23,8 @@ Endpoints, mirroring the export function's generate-and-download pattern:
   sections[], item{...}}`` → the one-page A4 PDF of one audited vulnerability
   (stored in ``instance/reports/`` + one generated-reports record, returned
   with its ``/reports/<id>`` open URL).
+- ``DELETE /api/quick/reports/<id>`` → removes one generated report from the
+  history list (the database record + its PDF file in ``instance/reports/``).
 
 ``kind`` is ``objects`` (File 1: one sheet per selected object type) or
 ``interfaces_zones`` (File 2: Interfaces + Zone Matrix).
@@ -292,7 +294,7 @@ def feeds_status():
 
 
 @quick_bp.route("/api/quick/audit", methods=["POST"])
-def audit_firewall():
+def audit():
     """Audit one firewall (or a vendor + firmware version) against the feeds.
 
     The feeds are consulted first (re-fetched when the cache is older than
@@ -348,7 +350,7 @@ def audit_firewall():
             )
 
     logger.info(
-        "Audit firewall requested: %s / %s (refresh=%s).",
+        "Audit requested: %s / %s (refresh=%s).",
         (firewall.name if firewall else vendor),
         firmware_version or "(no version)",
         force_refresh,
@@ -372,7 +374,7 @@ def audit_firewall():
 
 
 # ---------------------------------------------------------------------------
-# Generated report history (the Audit Firewall "Generate report" wizard)
+# Generated report history (the Audit "Generate report" wizard)
 # ---------------------------------------------------------------------------
 
 REPORT_HISTORY_LIMIT = 50  # the history list keeps the 50 most recent reports
@@ -383,7 +385,7 @@ REPORT_HISTORY_TAIL = 100  # safety cap on the API response
 def report_history():
     """The history list of the generated A4 reports (newest first).
 
-    Feeds the "Report history" section of the Audit Firewall page and the
+    Feeds the "Report history" section of the Audit page and the
     strip on the /report page. Cap: the 100 most recent records.
     """
     reports = (
@@ -392,6 +394,38 @@ def report_history():
         .all()
     )
     return jsonify(total=len(reports), reports=[r.to_dict() for r in reports]), 200
+
+
+@quick_bp.route("/api/quick/reports/<int:report_id>", methods=["DELETE"])
+def delete_report(report_id):
+    """Delete one record from the generated-reports history list.
+
+    Removes the database record and — when the record carries one — its PDF
+    file on disk (``instance/reports/``). Legacy records (the old wizard's
+    bookmarkable /report HTML URL) carry no file: only the row goes away.
+    """
+    record = GeneratedReport.query.get(report_id)
+    if record is None:
+        error = ValidationError(f"No generated report with id {report_id}.")
+        error.status = 404
+        raise error
+
+    file_path = record.file_path
+    db.session.delete(record)
+    db.session.commit()
+
+    if file_path:
+        try:
+            os.remove(file_path)
+        except OSError:
+            logger.warning(
+                "Report %s deleted, but its PDF file could not be removed: %s",
+                report_id,
+                file_path,
+            )
+
+    logger.info("Report %s deleted from the history list.", report_id)
+    return jsonify(deleted=report_id), 200
 
 
 @quick_bp.route("/api/quick/reports", methods=["POST"])
@@ -472,7 +506,7 @@ def record_report():
 def generate_report():
     """Generate the one-page A4 PDF of one audited vulnerability.
 
-    The per-item "Generate report" action of the Audit Firewall results list
+    The per-item "Generate report" action of the Audit results list
     (the form carries the report content — the sections to include — only).
     Body: ``{vendor, firmware_version?, sections[], item{...}}`` where
     ``item`` is the clicked audit row (title, CVEs, severity, verdict,

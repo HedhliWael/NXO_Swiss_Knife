@@ -437,7 +437,7 @@ def _ensure_firewalls_firmware_version():
     """One-off migration for existing SQLite databases.
 
     ``firewalls.firmware_version`` stores the firmware version reported by
-    the admin (FortiOS / PAN-OS…); the Audit firewall compares the version
+    the admin (FortiOS / PAN-OS…); the Audit compares the version
     ranges found in the security feeds against it. Nullable column — no
     rebuild needed, a plain ALTER TABLE ADD COLUMN is enough.
     """

@@ -126,7 +126,7 @@ class Firewall(db.Model):
     vendor = db.Column(db.String(32), nullable=False, index=True)
     model = db.Column(db.String(120), nullable=True)
     # Firmware version reported by the admin (e.g. FortiOS 7.4.2 / PAN-OS 11.2.4) —
-    # used by the Audit firewall to compare the feed version ranges against it.
+    # used by the Audit to compare the feed version ranges against it.
     firmware_version = db.Column(db.String(64), nullable=True)
     management_ip = db.Column(db.String(45), nullable=True)
     # Soft delete: deleted firewalls land in the Trash (restorable) instead
@@ -563,7 +563,7 @@ class ExportRecord(db.Model):
 
 
 class GeneratedReport(db.Model):
-    """One report generated from the Audit Firewall page.
+    """One report generated from the Audit page.
 
     The history list of the generated files (the page's "Generated reports"
     section): every generation writes one record. The per-item "Generate

@@ -229,7 +229,7 @@
         .card {
             background: var(--color-surface-raised);
             border: 1px solid var(--color-border);
-            border-radius: var(--radius-lg);
+            border-radius: var(--radius-sm);
             box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px 0 rgb(0 0 0 / 0.04);
             transition: box-shadow var(--motion-duration) var(--motion-ease),
                         transform var(--motion-duration) var(--motion-ease),
@@ -295,7 +295,7 @@
         .badge {
             display: inline-flex; align-items: center; gap: 0.25rem;
             padding: 0.125rem 0.5rem; font-size: 0.75rem; font-weight: 500;
-            border-radius: 9999px; border: 1px solid;
+            border-radius: var(--radius-sm); border: 1px solid;
         }
         .badge-primary { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
         .badge-success { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
@@ -334,7 +334,7 @@
         .model-dropdown li.model-dropdown-empty { color: var(--color-ink-muted); cursor: default; }
 
         /* Tables */
-        .table-container { overflow-x: auto; border-radius: var(--radius-lg); }
+        .table-container { overflow-x: auto; border-radius: var(--radius-sm); } /* matches the card radius — no notched corners */
         table { width: 100%; border-collapse: separate; border-spacing: 0; }
         .table-header {
             background: linear-gradient(180deg, #f0f6ff, #e7effc); font-size: 0.75rem; font-weight: 600;
@@ -352,7 +352,7 @@
         /* Empty state */
         .empty-state {
             text-align: center; padding: 3rem 2rem; border: 2px dashed #b6c6e3;
-            border-radius: var(--radius-lg); background: var(--color-accent-soft);
+            border-radius: var(--radius-sm); background: var(--color-accent-soft);
         }
         .empty-state-icon { font-size: 2rem; color: #93c5fd; margin-bottom: 1rem; }
         .empty-state-text { color: var(--color-ink-muted); font-size: 0.875rem; }
@@ -491,7 +491,7 @@
            can never collide, whatever the card width is. */
         .stat-card {
             background: var(--color-surface-raised); border: 1px solid var(--color-border);
-            border-radius: var(--radius-lg); padding: 1.25rem 1.375rem; box-shadow: var(--shadow-sm);
+            border-radius: var(--radius-sm); padding: 1.25rem 1.375rem; box-shadow: var(--shadow-sm);
             display: flex; flex-direction: column; gap: 0.25rem;
             min-width: 0;
             transition: box-shadow var(--motion-duration) var(--motion-ease),
@@ -603,9 +603,9 @@
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
                         Quick Actions
                     </a>
-                    <a href="{{ url_for('views.audit_firewall_page') }}" class="nav-link {% if request.endpoint == 'views.audit_firewall_page' %}active{% endif %}">
+                    <a href="{{ url_for('views.audit_page') }}" class="nav-link {% if request.endpoint == 'views.audit_page' %}active{% endif %}">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                        Audit Firewall
+                        Audit
                     </a>
                     {% endblock %}
                     <!-- Signed-in user + user-management dropdown (outside the

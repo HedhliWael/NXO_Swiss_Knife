@@ -9,7 +9,7 @@
         <div class="page-hero-row">
             <div>
                 <h1 class="page-hero-title">Dashboard</h1>
-                <p class="page-hero-sub">Your environment at a glance — the Converter, Quick Actions and the Audit Firewall.</p>
+                <p class="page-hero-sub">Your environment at a glance — the Converter, Quick Actions and the Audit.</p>
             </div>
         </div>
     </div>
@@ -186,16 +186,16 @@
         </div>
     </section>
 
-    <!-- ═══ Section · Audit Firewall ══════════════════════════════════ -->
+    <!-- ═══ Section · Audit ══════════════════════════════════ -->
     <section class="section entrance entrance-delay-3">
         <div class="section-head">
             <div class="section-head-main">
                 <p class="section-kicker">Security</p>
-                <h2 class="section-title">Audit Firewall</h2>
+                <h2 class="section-title">Audit</h2>
                 <p class="section-sub">Audit a firewall (or a manual vendor + firmware version check) against the security feeds — and generate one-page A4 reports.</p>
             </div>
             <div class="section-head-actions">
-                <a href="{{ url_for('views.audit_firewall_page') }}" class="link" style="font-size: 0.875rem;">Open Audit Firewall →</a>
+                <a href="{{ url_for('views.audit_page') }}" class="link" style="font-size: 0.875rem;">Open Audit →</a>
             </div>
         </div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 1rem;">
@@ -237,7 +237,7 @@
             </div>
         </div>
         <!-- Security-feed list with its live status (same component as the
-             Audit Firewall page — quickFeeds() fetches GET /api/quick/feeds). -->
+             Audit page — quickFeeds() fetches GET /api/quick/feeds). -->
         <p class="section-kicker" style="margin: 1.5rem 0 0.625rem;">Security feeds consulted by the audit</p>
         <div x-data="quickFeeds()" x-init="load()" style="border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; background: var(--color-surface-raised);">
             <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.625rem 0.875rem; border-bottom: 1px solid var(--color-border); background: var(--color-surface-sunken);">
@@ -283,7 +283,7 @@
             </div>
         </div>
         <p style="margin: 0.5rem 0 0; font-size: 0.75rem; color: var(--color-ink-faint); font-style: italic;">
-            Statuses are live (GET /api/quick/feeds, 1-hour window) — the Audit Firewall page offers the full catalog detail (source, cadence) and the audit itself.
+            Statuses are live (GET /api/quick/feeds, 1-hour window) — the Audit page offers the full catalog detail (source, cadence) and the audit itself.
         </p>
     </section>
 </div>

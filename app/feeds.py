@@ -1,11 +1,11 @@
 """Firewall audit — security feed catalog + RSS aggregator (backend).
 
-The audit engine (Quick Actions → **Audit firewall**) consults these feeds
+The audit engine (Quick Actions → **Audit**) consults these feeds
 **periodically**:
 
 - at Quick Actions **page load** — ``GET /api/quick/feeds`` feeds the live
   feed table (status, item counts, last consultation);
-- when **Audit firewall** is clicked — ``POST /api/quick/audit`` re-consults
+- when **Audit** is clicked — ``POST /api/quick/audit`` re-consults
   the feeds (shorter TTL than the page-load one, forced refresh optional).
 
 Each feed is fetched in parallel with a per-feed timeout, normalized to the

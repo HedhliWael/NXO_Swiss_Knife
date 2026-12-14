@@ -65,7 +65,7 @@ SET_LINE = re.compile(r"^\s+set\s+([A-Za-z0-9_-]+)\s+(?P<value>.*)$")
 VALUE_TOKEN = re.compile(r'"(?P<quoted>.*?)"|(?P<bare>\S+)')
 
 # Hardcoded supported FortiOS firmware lines (FortiGate firmware) — one line
-# per major.minor release line, newest first. The Audit Firewall page's
+# per major.minor release line, newest first. The Audit page's
 # "Firmware version" field checks every written value against this list (the
 # line is derived from the value — "7.4.14" -> "7.4.x"); the list is NOT
 # retrieved from any feed. Lines whose End-of-Support date has passed are
@@ -85,7 +85,7 @@ SUPPORTED_FIRMWARE_VERSIONS = (
 
 class FortinetParser(BaseVendorParser):
     vendor_name = "fortinet"
-    # The audit firewall's supported-firmware check reads this list (see the
+    # The audit's supported-firmware check reads this list (see the
     # SUPPORTED_FIRMWARE_VERSIONS module constant above).
     supported_firmware_lines = SUPPORTED_FIRMWARE_VERSIONS
     supported_types = (
